@@ -34,8 +34,10 @@ import { ComponentBuilder } from './lib/component-builder.js';
 import { Elements } from './lib/elements.js';
 import { Meta } from './lib/meta.js';
 import { Module } from './lib/module.js';
+import { createApp } from './lib/app.js';
 // Routing & Meta & Mode
 import { Router } from './lib/router.js';
+import { RouterOutlet } from './lib/router-outlet.js';
 // DOM & Templating
 import { View } from './lib/view.js';
 
@@ -54,7 +56,7 @@ Module.dependencies = {
 };
 
 // Core Modules
-export { Component, ComponentBuilder, Module };
+export { Component, ComponentBuilder, Module, createApp };
 
 // DOM & Templating
 export { View, Elements };
@@ -74,7 +76,7 @@ export {
 export { Events, OloEvent };
 
 // Routing & Meta & Mode
-export { Router, Meta };
+export { Router, RouterOutlet, Meta };
 
 // Constants
 export {

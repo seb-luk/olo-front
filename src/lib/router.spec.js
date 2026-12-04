@@ -305,5 +305,106 @@ describe('Router', () => {
       expect(mockExec).toHaveBeenCalled();
       expect(match?.params.id).toBe('mocked-id');
     });
+
+    it('should normalize trailing slashes by default and respect strictTrailingSlash', () => {
+      const relaxedRouter = new Router(
+        { routes: [{ pattern: '/about', name: 'about' }] },
+        { Meta, Events, State },
+      );
+
+      expect(relaxedRouter.match('/about')?.route.name).toBe('about');
+      expect(relaxedRouter.match('/about/')?.route.name).toBe('about');
+
+      const strictRouter = new Router(
+        { routes: [{ pattern: '/about', name: 'about' }], strictTrailingSlash: true },
+        { Meta, Events, State },
+      );
+
+      expect(strictRouter.match('/about')?.route.name).toBe('about');
+      expect(strictRouter.match('/about/')).toBeNull();
+    });
+
+    it('should sync aria-current="page" on managed route links on init and navigation', () => {
+      document.body.innerHTML = `
+        <nav>
+          <a href="/" data-olo-route="/">Home</a>
+          <a href="/about/" data-olo-route="/about/">About</a>
+          <a href="https://example.com" data-olo-route="https://example.com">External</a>
+        </nav>
+      `;
+      const nav = document.querySelector('nav');
+      const homeLink = document.querySelector('a[href="/"]');
+      const aboutLink = document.querySelector('a[href="/about/"]');
+      const extLink = document.querySelector('a[href="https://example.com"]');
+
+      window.history.replaceState(null, '', '/');
+      const router = new Router(
+        {
+          scope: nav,
+          routes: [
+            { pattern: '/', name: 'home' },
+            { pattern: '/about', name: 'about' },
+          ],
+        },
+        { Meta, Events, State },
+      );
+
+      expect(homeLink.getAttribute('aria-current')).toBe('page');
+      expect(aboutLink.getAttribute('aria-current')).toBeNull();
+      expect(extLink.getAttribute('aria-current')).toBeNull();
+
+      router.navigate('/about');
+
+      expect(homeLink.getAttribute('aria-current')).toBeNull();
+      expect(aboutLink.getAttribute('aria-current')).toBe('page');
+      expect(router.stateProperties.route).toBe('about');
+
+      router.unLink();
+    });
+
+    it('should notify onChange subscribers with (next, prev), deduplicate unchanged routes, and clean up on unLink', () => {
+      window.history.replaceState(null, '', '/');
+      const router = new Router(
+        {
+          routes: [
+            { pattern: '/', name: 'home' },
+            { pattern: '/about', name: 'about' },
+          ],
+        },
+        { Meta, Events, State },
+      );
+
+      const spy = vi.fn();
+      const unsubscribe = router.onChange(spy);
+
+      // Should not fire on initial subscription
+      expect(spy).not.toHaveBeenCalled();
+
+      // Navigating to same route with trailing slash should be deduplicated
+      router.navigate('/');
+      expect(spy).not.toHaveBeenCalled();
+
+      // Navigating to a new route fires with (next, prev)
+      router.navigate('/about/');
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(spy.mock.calls[0][0].route).toBe('about');
+      expect(spy.mock.calls[0][1].route).toBe('home');
+
+      // Same route again (without trailing slash) is deduplicated
+      router.navigate('/about');
+      expect(spy).toHaveBeenCalledTimes(1);
+
+      // Unsubscribe stops notifications
+      unsubscribe();
+      router.navigate('/');
+      expect(spy).toHaveBeenCalledTimes(1);
+
+      // unLink cleans up remaining subscribers
+      const spy2 = vi.fn();
+      router.onChange(spy2);
+      router.unLink();
+      router.navigate('/about');
+      expect(spy2).not.toHaveBeenCalled();
+    });
   });
 });

@@ -218,4 +218,24 @@ describe('ComponentBuilder', () => {
 
     await builder.getView('styled-comp', 'default', { localFirst: false });
   });
+
+  it('should automatically stamp state.component from rootElement when omitted', async () => {
+    class PageStub extends Component {}
+    const deps = getDependencies({ page: PageStub });
+    const builder = new ComponentBuilder(
+      [{ component: 'page', class: PageStub }],
+      { scope: document.documentElement },
+      deps,
+    );
+
+    const el = document.createElement('article');
+    el.setAttribute('data-olo-component', 'page');
+    el.setAttribute('data-olo-name', 'about');
+
+    const rawState = { name: 'about', children: [] };
+    const instance = await builder.buildFromContent('about', rawState, { rootElement: el }, deps);
+
+    expect(instance).toBeInstanceOf(PageStub);
+    expect(rawState.component).toBe('page');
+  });
 });

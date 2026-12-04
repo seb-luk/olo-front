@@ -1089,6 +1089,22 @@ export interface RouterModule extends Module {
    */
   match?: (url?: string | URLSegments) => RouteMatch | null;
 
+  /**
+   * Imperatively navigates to a URL string or URLSegments object.
+   * @param url - Target URL or segments.
+   * @param options - Navigation options.
+   * @returns The updated URLSegments.
+   */
+  navigate?: (url: string | URLSegments, options?: { updateView?: boolean }) => URLSegments;
+
+  /**
+   * Subscribes to route changes, deduplicating unchanged routes.
+   * Automatically cleaned up on `unLink()`.
+   * @param callback - Invoked with `(next, prev)` URLSegments on route change.
+   * @returns Unsubscribe function.
+   */
+  onChange?: (callback: (next: URLSegments, prev: URLSegments | undefined) => void) => () => void;
+
   /** Cleans up all link click and popstate listeners registered by the router. */
   unLink: () => void;
 }
@@ -1101,6 +1117,67 @@ export interface RouterOptions extends BaseModuleOptions {
   parentState?: StateModule;
   /** Initial routes to register. */
   routes?: (RouteDefinition | string)[];
+  /**
+   * When false (default), trailing slashes are normalized so `/about` matches `/about/`.
+   * Set to true to require exact trailing-slash matching.
+   */
+  strictTrailingSlash?: boolean;
+}
+
+/**
+ * Configuration options for the standalone RouterOutlet component.
+ */
+export interface RouterOutletOptions extends ComponentOptions {
+  /**
+   * Optional CSS selector inside the swapped fragment to move keyboard focus to
+   * after a client-side navigation (e.g. `'h1'`). Omit to leave focus unchanged.
+   */
+  focusSelector?: string;
+  /**
+   * Whether to fall back to native browser navigation (`window.location.assign`)
+   * when a route fragment fails to load. Defaults to `true`.
+   */
+  fallbackToNative?: boolean;
+  /**
+   * Component name to instantiate for loaded route fragments. Defaults to `'page'`.
+   */
+  pageComponent?: string;
+}
+
+/**
+ * Configuration options for the `createApp()` bootstrap factory.
+ */
+export interface CreateAppOptions {
+  /** Component asset definitions or names to register in ComponentBuilder. */
+  components?: (ComponentAssets | string)[];
+  /** Initial routes passed to Router. */
+  routes?: (RouteDefinition | string)[];
+  /** CSS selector or element for the root component. Defaults to `'[data-olo-component]'`. */
+  rootSelector?: string | HTMLElement;
+  /** Root component name (inferred from `rootElement.dataset.oloComponent` if omitted). */
+  rootComponent?: string;
+  /** Root state name (inferred from `rootElement.dataset.oloName` or `rootComponent` if omitted). */
+  rootName?: string;
+  /** Folder path where `.fragment.html` files are served from. */
+  contentRootFolder?: string;
+  /** Folder path where component templates/classes are served from. */
+  componentRootFolder?: string;
+  /** Optional dependency overrides merged over `Module.dependencies`. */
+  dependencies?: ModuleDependencies;
+  /** Whether to automatically mount on DOMContentLoaded. Defaults to `true`. */
+  autoMount?: boolean;
+}
+
+/**
+ * Handle returned by `createApp()`.
+ */
+export interface OloApp {
+  /** Configured ComponentBuilder instance. */
+  componentBuilder: ComponentBuilderModule;
+  /** Merged dependencies bag used by the app. */
+  dependencies: ModuleDependencies;
+  /** Mounts (hydrates) the root component and resolves to the root component instance. */
+  mount: () => Promise<ComponentModule | undefined>;
 }
 
 // ============================================================================

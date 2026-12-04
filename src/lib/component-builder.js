@@ -409,10 +409,22 @@ export class ComponentBuilder extends Module {
    * @returns {Promise<ComponentModule | undefined>}
    */
   async #instantiateComponent(state, options, dependencies) {
-    const componentClass = this.#components[state?.component ?? COMPONENT_NAME_FALLBACK]?.class || this.dependencies?.Component;
+    const componentKey =
+      state?.component ?? options?.rootElement?.dataset?.oloComponent ?? COMPONENT_NAME_FALLBACK;
+    const componentClass =
+      this.#components[componentKey]?.class || this.dependencies?.Component;
 
     if (!componentClass) {
       return undefined;
+    }
+
+    if (
+      state &&
+      typeof state === 'object' &&
+      !state.component &&
+      componentKey !== COMPONENT_NAME_FALLBACK
+    ) {
+      state.component = componentKey;
     }
 
     return new componentClass(state, { ...this.options, ...options }, { ...this.dependencies, ...dependencies }).initialized;

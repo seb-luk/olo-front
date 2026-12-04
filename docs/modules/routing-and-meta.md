@@ -32,26 +32,57 @@ const router = new Router(
 - Named parameters: `/posts/:category/:slug`
 - Wildcards: `/docs/*`
 - Optional segments: `/items{/:id}?`
+- Trailing slashes are normalized by default (`/about` matches both `/about` and `/about/`). Pass `strictTrailingSlash: true` to require exact trailing-slash matching.
 
 ---
 
-## 2. Navigating & Intercepting Links
+## 2. Navigating, Active Links & Subscriptions
 
 ### Declarative Links in HTML
-Any `<a>` tag inside the router's scope is automatically intercepted if it points to the same origin:
+Any element with `data-olo-route` inside the router's scope is automatically intercepted if it points to the same origin, and `Router` automatically keeps `aria-current="page"` in sync on matching links:
 
 ```html
-<!-- Clicks are intercepted; calls pushState without page reload -->
-<a href="/users/42">View User 42</a>
+<!-- Clicks are intercepted; aria-current="page" is toggled automatically -->
+<a href="/users/42" data-olo-route="/users/42">View User 42</a>
 ```
 
-### Programmatic Navigation
-You can change routes by updating the router's state properties or calling `setState()`:
+### Programmatic Navigation & Route Subscriptions
+You can navigate imperatively with `router.navigate()` and react to deduplicated route changes with `router.onChange()` (automatically cleaned up on `router.unLink()`):
 
 ```javascript
-router.setState({
-  pathname: '/users/99',
-  search: '?tab=settings',
+const unsubscribe = router.onChange((next, prev) => {
+  console.log(`Navigated from ${prev?.route} to ${next.route}`);
+});
+
+router.navigate('/users/99?tab=settings');
+```
+
+### Declarative Fragment Swapping with `RouterOutlet`
+`RouterOutlet` is a standalone optional component that swaps `.fragment.html` pages inside a slot while hydrating cold-loaded static HTML in place without re-fetching:
+
+```html
+<main
+  id="main-content"
+  data-olo-component="router-outlet"
+  data-olo-name="pageSlot"
+  data-olo-properties-focus-selector="h1"
+>
+  <!-- Pre-rendered initial page -->
+</main>
+```
+
+Register it explicitly with `createApp()` (or `ComponentBuilder`):
+
+```javascript
+import { createApp, RouterOutlet } from 'olo-front';
+
+createApp({
+  components: [{ component: 'router-outlet', class: RouterOutlet }],
+  routes: [
+    { pattern: '/', name: 'home' },
+    { pattern: '/about', name: 'about' },
+  ],
+  contentRootFolder: '/pages',
 });
 ```
 

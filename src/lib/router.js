@@ -162,12 +162,27 @@ export class Router extends Module {
   }
 
   /**
+   * Registered route-change effect wrappers for cleanup on `unLink()`.
+   * @type {Set<Effect<StateProperties>>}
+   */
+  #changeEffects = new Set();
+
+  /**
+   * Effect wrapper that keeps `aria-current="page"` in sync on managed route links.
+   * @type {Effect<StateProperties>}
+   */
+  #activeLinksEffect = (data) => {
+    this.#syncActiveLinks(/** @type {URLSegments} */ (data)?.pathname);
+  };
+
+  /**
    * Sets the scope for the router and initializes link listeners within that scope.
    * @param {HTMLElement | undefined} scope - The new scope element.
    */
   set scope(scope) {
     this.setScope(scope);
     this.#addLinkListeners();
+    this.#syncActiveLinks();
   }
 
   /**
@@ -235,8 +250,79 @@ export class Router extends Module {
     });
 
     // Add effects and pipes
+    this.#state?.addEffect?.('properties', this.#activeLinksEffect);
     this.#state?.addEffect?.('properties', PropertiesUrlEffect);
     this.#state?.addEffect?.('content', ContentMetaEffect);
+  }
+
+  /**
+   * Normalizes a pathname according to `strictTrailingSlash` (default `false`).
+   * @param {string} [pathname='/']
+   * @returns {string}
+   */
+  #normalizePathname(pathname = '/') {
+    if (!pathname) {
+      return '/';
+    }
+    if (this.options.strictTrailingSlash) {
+      return pathname;
+    }
+    return pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+  }
+
+  /**
+   * Imperatively navigates to a URL string or URLSegments object.
+   * @param {string | URLSegments} url - Target URL or segments.
+   * @param {{ updateView?: boolean }} [options] - Navigation options.
+   * @returns {URLSegments} The updated router state properties.
+   */
+  navigate(url, options) {
+    return this.setState(this.#parseURL(url), options);
+  }
+
+  /**
+   * Subscribes to route changes, deduplicating unchanged route/pathname/search combinations.
+   * Automatically cleaned up when `unLink()` is called.
+   * @param {(next: URLSegments, prev: URLSegments | undefined) => void} callback
+   * @returns {() => void} Unsubscribe function.
+   */
+  onChange(callback) {
+    if (typeof callback !== 'function' || !this.#state?.addEffect) {
+      return () => {};
+    }
+
+    /** @type {URLSegments | undefined} */
+    let previous = this.stateProperties ? { ...this.stateProperties } : undefined;
+    let initialized = false;
+
+    /** @type {Effect<StateProperties>} */
+    const effect = (nextProps) => {
+      const next = /** @type {URLSegments} */ (nextProps ?? {});
+      if (!initialized) {
+        initialized = true;
+        previous = { ...next };
+        return;
+      }
+
+      const nextKey = `${next.route ?? ''}|${this.#normalizePathname(next.pathname ?? '/')}|${next.search ?? ''}`;
+      const prevKey = `${previous?.route ?? ''}|${this.#normalizePathname(previous?.pathname ?? '/')}|${previous?.search ?? ''}`;
+      if (nextKey === prevKey) {
+        return;
+      }
+
+      const prevSnapshot = previous;
+      previous = { ...next };
+      callback(next, prevSnapshot);
+    };
+
+    this.#state.addEffect('properties', effect);
+    initialized = true;
+    this.#changeEffects.add(effect);
+
+    return () => {
+      this.#state?.removeEffect?.('properties', effect);
+      this.#changeEffects.delete(effect);
+    };
   }
 
   /**
@@ -271,7 +357,7 @@ export class Router extends Module {
     if (URLPatternCtor) {
       if (typeof routeDef.pattern === 'string') {
         try {
-          patternInstance = new URLPatternCtor({ pathname: routeDef.pattern });
+          patternInstance = new URLPatternCtor({ pathname: this.#normalizePathname(routeDef.pattern) });
         } catch (err) {
           console.error('Failed to create URLPattern for route:', routeDef.pattern, err);
         }
@@ -307,11 +393,13 @@ export class Router extends Module {
    * @returns {RouteMatch | null}
    */
   #matchRoute(urlSegments) {
-    const pathname = urlSegments.pathname ?? '/';
+    const rawPathname = urlSegments.pathname ?? '/';
+    const pathname = this.#normalizePathname(rawPathname);
     const origin =
       this.meta?.getURLSegment?.('origin') ??
       (typeof window !== 'undefined' && window.location?.origin ? window.location.origin : 'http://localhost');
-    const href = this.meta?.getURLSegment?.('href', urlSegments) ?? `${origin}${pathname}`;
+    const href =
+      this.meta?.getURLSegment?.('href', { ...urlSegments, pathname }) ?? `${origin}${pathname}`;
 
     for (const entry of this.#routes) {
       const { route, patternInstance } = entry;
@@ -330,7 +418,7 @@ export class Router extends Module {
           matched = false;
         }
       } else if (typeof route.pattern === 'string') {
-        if (route.pattern === pathname || route.pattern === '*') {
+        if (this.#normalizePathname(route.pattern) === pathname || route.pattern === '*') {
           matched = true;
           params = {};
         }
@@ -444,11 +532,56 @@ export class Router extends Module {
   }
 
   /**
+   * Synchronizes `aria-current="page"` on all managed `[data-olo-route]` links within scope.
+   * @param {string} [pathname]
+   * @returns {void}
+   */
+  #syncActiveLinks(pathname) {
+    if (!this.events?.search || !this.scope) {
+      return;
+    }
+
+    const activePathname = this.#normalizePathname(pathname ?? this.stateProperties?.pathname ?? '/');
+    const origin =
+      this.meta?.getURLSegment?.('origin') ??
+      (typeof window !== 'undefined' && window.location?.origin ? window.location.origin : 'http://localhost');
+    const links = this.events.search([{ route: '' }]);
+
+    links.forEach((link) => {
+      const route = link.dataset?.oloRoute;
+      if (!route) {
+        return;
+      }
+
+      try {
+        const parsed = new URL(route, origin || 'http://localhost');
+        if (origin && parsed.origin !== origin) {
+          link.removeAttribute('aria-current');
+          return;
+        }
+
+        if (this.#normalizePathname(parsed.pathname) === activePathname) {
+          link.setAttribute('aria-current', 'page');
+        } else {
+          link.removeAttribute('aria-current');
+        }
+      } catch {
+        link.removeAttribute('aria-current');
+      }
+    });
+  }
+
+  /**
    * Cleans up all event listeners created by the router.
    * This should be called when the router is no longer needed to prevent memory leaks.
    * @returns {void}
    */
   unLink() {
     this.#events?.stopAll?.();
+    this.#state?.removeEffect?.('properties', this.#activeLinksEffect);
+    this.#changeEffects.forEach((effect) => {
+      this.#state?.removeEffect?.('properties', effect);
+    });
+    this.#changeEffects.clear();
   }
 }
