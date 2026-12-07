@@ -175,7 +175,12 @@ export class Component extends Module {
     }
 
     if (this.dependencies.Router) {
-      this.#router = this.#router ?? new this.dependencies.Router({ ...this.options, parentState: this.state }, this.dependencies);
+      this.#router =
+        this.#router ??
+        new this.dependencies.Router(
+          { ...this.options, parentState: this.state ?? this.options.parentState },
+          this.dependencies,
+        );
       this.#router.scope = value;
     }
 
