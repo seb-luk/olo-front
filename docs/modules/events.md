@@ -43,6 +43,8 @@ events.listen({
 
 All listeners are internally registered with `{ signal: this.#abortController.signal }`.
 
+If a selector target matches no element in the scope, `listen()` logs a `[olo-front] No element matches event target …` warning and attaches the listener to the scope element instead, so events bubbling up from inside the scope still arrive. Treat the warning as a bug: fix the `data-olo-name`, or pass the element itself.
+
 ---
 
 ## 2. Instant Teardown: `stopAll()`

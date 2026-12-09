@@ -66,7 +66,7 @@ export class ComponentBuilder extends Module {
       this.#elements = new this.dependencies.Elements(options.scope);
     }
 
-    components.forEach(componentItem => {
+    components.forEach((componentItem) => {
       if (typeof componentItem === 'string') {
         this.#components[componentItem] = { component: componentItem };
       } else if (typeof componentItem === 'object') {
@@ -106,18 +106,17 @@ export class ComponentBuilder extends Module {
 
     for (let attempt = 0; attempt <= retries; attempt++) {
       try {
-        const componentClass = await import(url).then(module => module.default);
+        const componentClass = await import(url).then((module) => module.default);
 
         if (componentClass) {
           return componentClass;
         }
 
         throw new Error(`${component} class could not be importet.`);
-
-      } catch (error) {
+      } catch {
         if (attempt < retries) {
-          const time = Math.pow(2, attempt) * delay
-          await new Promise((resolve) => setTimeout(resolve, time))
+          const time = 2 ** attempt * delay;
+          await new Promise((resolve) => setTimeout(resolve, time));
         }
       }
     }
@@ -140,23 +139,19 @@ export class ComponentBuilder extends Module {
   async #loadHTML(url, retries = 3, delay = 1000) {
     for (let attempt = 0; attempt <= retries; attempt++) {
       try {
-        const response = await fetch(
-          url,
-          { signal: AbortSignal.timeout(5000) },
-        );
+        const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
 
         if (!response.ok) {
           throw new Error(`HTTP ${response.status}`);
         }
 
         const parser = new DOMParser();
-        const doc = parser.parseFromString(await response.text(), "text/html");
+        const doc = parser.parseFromString(await response.text(), 'text/html');
         return doc.documentElement;
-
-      } catch (error) {
+      } catch {
         if (attempt < retries) {
-          const time = Math.pow(2, attempt) * delay
-          await new Promise((resolve) => setTimeout(resolve, time))
+          const time = 2 ** attempt * delay;
+          await new Promise((resolve) => setTimeout(resolve, time));
         }
       }
     }
@@ -177,15 +172,17 @@ export class ComponentBuilder extends Module {
     /**
      * @type {(HTMLLinkElement | HTMLStyleElement)[] | undefined}
      */
-    let styles = /**@type {(HTMLLinkElement | HTMLStyleElement)[]}*/ (this.#elements?.search?.(
-      [
-        { tag: 'link', rel: 'stylesheet', component: '' },
-        { tag: 'link', rel: 'stylesheet', view: '' },
-        { tag: 'style', component: '' },
-        { tag: 'style', view: '' },
-      ],
-      { scope: html }
-    ));
+    const styles = /**@type {(HTMLLinkElement | HTMLStyleElement)[]}*/ (
+      this.#elements?.search?.(
+        [
+          { tag: 'link', rel: 'stylesheet', component: '' },
+          { tag: 'link', rel: 'stylesheet', view: '' },
+          { tag: 'style', component: '' },
+          { tag: 'style', view: '' },
+        ],
+        { scope: html },
+      )
+    );
 
     if (styles && styles.length > 0) {
       if (mount) {
@@ -217,10 +214,15 @@ export class ComponentBuilder extends Module {
    * @returns {void}
    */
   #extractTemplates(html, component, view = DEFAULT_VIEW) {
-    const templates = /**@type {HTMLTemplateElement[]} */ (this.#elements?.search?.(
-      [{ tag: 'template', component: '' }, { tag: 'template', view: '' }],
-      { scope: html },
-    ));
+    const templates = /**@type {HTMLTemplateElement[]} */ (
+      this.#elements?.search?.(
+        [
+          { tag: 'template', component: '' },
+          { tag: 'template', view: '' },
+        ],
+        { scope: html },
+      )
+    );
 
     templates?.forEach((template) => {
       const component = template.getAttribute('data-olo-component') ?? COMPONENT_NAME_FALLBACK;
@@ -249,12 +251,17 @@ export class ComponentBuilder extends Module {
    * @returns {string[]} - An array of formatted identifiers (`component:view`) found in the HTML.
    */
   #extractComponents(html) {
-    const scope = /**@type {HTMLElement | undefined} */ ((html instanceof HTMLTemplateElement) ? html.content.firstElementChild ?? undefined : html);
+    const scope = /**@type {HTMLElement | undefined} */ (
+      html instanceof HTMLTemplateElement ? (html.content.firstElementChild ?? undefined) : html
+    );
 
-    return /**@type {string[]} */ (this.#elements?.search?.([{ component: ''}], { scope })
-      .filter((el) => el.tagName.toLocaleLowerCase() !== 'template')
-      .map((el) => `${el.getAttribute('data-olo-component') ?? ''}:${el.getAttribute('data-olo-view') ?? ''}`)
-      .filter((name) => name !== ':'));
+    return /**@type {string[]} */ (
+      this.#elements
+        ?.search?.([{ component: '' }], { scope })
+        .filter((el) => el.tagName.toLocaleLowerCase() !== 'template')
+        .map((el) => `${el.getAttribute('data-olo-component') ?? ''}:${el.getAttribute('data-olo-view') ?? ''}`)
+        .filter((name) => name !== ':')
+    );
   }
 
   /**
@@ -272,12 +279,12 @@ export class ComponentBuilder extends Module {
       return;
     }
 
-    this.#components[component] = this.#components[component] ?? { component }
+    this.#components[component] = this.#components[component] ?? { component };
     const assets = this.#components[component];
 
     if (assets.class === undefined) {
       try {
-        assets.class = this.dependencies?.Components?.[component] ?? await this.#loadClass(component);
+        assets.class = this.dependencies?.Components?.[component] ?? (await this.#loadClass(component));
       } catch (error) {
         console.error(error);
 
@@ -285,12 +292,11 @@ export class ComponentBuilder extends Module {
       }
     }
 
-    if (assets.views?.[DEFAULT_VIEW] !== false
-        && assets.views?.[view] === undefined
-        && !localFirst
-      ) {
+    if (assets.views?.[DEFAULT_VIEW] !== false && assets.views?.[view] === undefined && !localFirst) {
       try {
-        const html = await this.#loadHTML(`${this.options?.componentRootFolder ?? 'components'}/${component}/${component}.component.html`);
+        const html = await this.#loadHTML(
+          `${this.options?.componentRootFolder ?? 'components'}/${component}/${component}.component.html`,
+        );
 
         const head = this.#elements?.get?.({ tag: 'head' }, { scope: html });
         if (head) {
@@ -331,7 +337,7 @@ export class ComponentBuilder extends Module {
         throw new Error(`Content ${name} could not been loaded.`);
       }
 
-      const head = this.#elements?.get?.({ tag: 'head'}, { scope: html }) ?? html;
+      const head = this.#elements?.get?.({ tag: 'head' }, { scope: html }) ?? html;
       this.#extractStyles(head);
       this.#extractTemplates(html);
 
@@ -346,7 +352,6 @@ export class ComponentBuilder extends Module {
       });
 
       return this.#elements?.get?.({ name }, { scope: html }) ?? undefined;
-
     } catch (error) {
       console.error(error);
       return undefined;
@@ -367,14 +372,14 @@ export class ComponentBuilder extends Module {
 
     // the component class needs to be available in any case
     await this.#loadAssets(component, view, { localFirst });
-    if (!this.#components[component] || !this.#components[component].class) {
+    if (!this.#components[component]?.class) {
       return undefined;
     }
 
     /**
      * @type {HTMLTemplateElement | undefined}
      */
-    let template = undefined;
+    let template;
 
     if (this.#components[component].views?.[view]) {
       // check of the view is localy available
@@ -388,14 +393,19 @@ export class ComponentBuilder extends Module {
       // loading assets from remote
 
       await this.#loadAssets(component, view);
-      template = this.#components[component].views?.[view] || this.#components[COMPONENT_NAME_FALLBACK]?.views?.[view] || undefined;
+      template =
+        this.#components[component].views?.[view] ||
+        this.#components[COMPONENT_NAME_FALLBACK]?.views?.[view] ||
+        undefined;
     }
 
     if (template) {
-      await Promise.all(this.#extractComponents(template).map(async (id) => {
-        const [component, view] = id.split(':');
-        await this.#loadAssets(component ? component : COMPONENT_NAME_FALLBACK, view ? view : DEFAULT_VIEW);
-      }));
+      await Promise.all(
+        this.#extractComponents(template).map(async (id) => {
+          const [component, view] = id.split(':');
+          await this.#loadAssets(component ? component : COMPONENT_NAME_FALLBACK, view ? view : DEFAULT_VIEW);
+        }),
+      );
     }
 
     return template;
@@ -409,25 +419,19 @@ export class ComponentBuilder extends Module {
    * @returns {Promise<ComponentModule | undefined>}
    */
   async #instantiateComponent(state, options, dependencies) {
-    const componentKey =
-      state?.component ?? options?.rootElement?.dataset?.oloComponent ?? COMPONENT_NAME_FALLBACK;
-    const componentClass =
-      this.#components[componentKey]?.class || this.dependencies?.Component;
+    const componentKey = state?.component ?? options?.rootElement?.dataset?.oloComponent ?? COMPONENT_NAME_FALLBACK;
+    const componentClass = this.#components[componentKey]?.class || this.dependencies?.Component;
 
     if (!componentClass) {
       return undefined;
     }
 
-    if (
-      state &&
-      typeof state === 'object' &&
-      !state.component &&
-      componentKey !== COMPONENT_NAME_FALLBACK
-    ) {
+    if (state && typeof state === 'object' && !state.component && componentKey !== COMPONENT_NAME_FALLBACK) {
       state.component = componentKey;
     }
 
-    return new componentClass(state, { ...this.options, ...options }, { ...this.dependencies, ...dependencies }).initialized;
+    return new componentClass(state, { ...this.options, ...options }, { ...this.dependencies, ...dependencies })
+      .initialized;
   }
 
   /**
@@ -463,7 +467,7 @@ export class ComponentBuilder extends Module {
    * @returns {Promise<ComponentModule | undefined>}
    */
   async buildFromContent(name, state, options = {}, dependencies = {}) {
-    const content = options.rootElement ?? await this.loadContent(name, state);
+    const content = options.rootElement ?? (await this.loadContent(name, state));
 
     return this.#instantiateComponent(state, { ...options, rootElement: content }, dependencies);
   }

@@ -44,7 +44,7 @@ export class Module {
    * @returns {void}
    */
   set options(options) {
-    this.#moduleOptions = { ...this.#moduleOptions, ...options ?? {} };
+    this.#moduleOptions = { ...this.#moduleOptions, ...(options ?? {}) };
   }
 
   /**
@@ -67,7 +67,7 @@ export class Module {
    * @returns {void}
    */
   static set dependencies(dependencies) {
-    Module.#defaultDependencies = { ...Module.#defaultDependencies, ...dependencies ?? {} };
+    Module.#defaultDependencies = { ...Module.#defaultDependencies, ...(dependencies ?? {}) };
   }
 
   /**
@@ -90,7 +90,7 @@ export class Module {
    * @returns {void}
    */
   set dependencies(dependencies) {
-    this.#moduleDependencies = { ...this.#moduleDependencies, ...dependencies ?? {} };
+    this.#moduleDependencies = { ...this.#moduleDependencies, ...(dependencies ?? {}) };
   }
 
   /**
@@ -100,11 +100,15 @@ export class Module {
    */
   constructor(options, dependencies) {
     // 2.1: #moduleOptions starts as {}, so spreading it first is redundant.
-    this.#moduleOptions = { ...options, selector: { name: options?.selector?.name, component: options?.selector?.component }, currentModule: this };
+    this.#moduleOptions = {
+      ...options,
+      selector: { name: options?.selector?.name, component: options?.selector?.component },
+      currentModule: this,
+    };
     this.dependencies = dependencies;
-    this.dependencies = { ...Module.dependencies, ...dependencies ?? {} };
+    this.dependencies = { ...Module.dependencies, ...(dependencies ?? {}) };
 
-    const types = [...options?.properties ?? []];
+    const types = [...(options?.properties ?? [])];
     types.forEach((prop) => {
       this.#pipes[prop] = options?.pipes?.[prop] ?? [];
       this.#effects[prop] = options?.effects?.[prop] ?? [];
@@ -115,7 +119,7 @@ export class Module {
    * A repository for pipe functions, organized by property name.
    * @type {Object<string, Pipe[]>}
    */
-  #pipes = {}
+  #pipes = {};
 
   /**
    * Gets the pipes repository.
@@ -177,10 +181,7 @@ export class Module {
     const mergedOptions = options ? { ...this.options, ...options } : this.options;
     const mergedDependencies = dependencies ? { ...this.dependencies, ...dependencies } : this.dependencies;
 
-    return pipes.reduce(
-      (cur, pipe) => /**@type {Pipe<Data>} */ (pipe)(cur, mergedOptions, mergedDependencies),
-      data,
-    );
+    return pipes.reduce((cur, pipe) => /**@type {Pipe<Data>} */ (pipe)(cur, mergedOptions, mergedDependencies), data);
   }
 
   /**
@@ -198,16 +199,18 @@ export class Module {
   }
 
   /**
-   * Appends an effect function to a specific property. The effect is executed immediately with the property's current value.
+   * Appends an effect function to a specific property. By default the effect also runs immediately with the
+   * property's current value (if it has one), so it doubles as the initial render.
    * @param {string} prop - The name of the property to add the effect to.
    * @param {Effect} [effect] - The effect function to add.
+   * @param {{ immediate?: boolean }} [options] - Pass `{ immediate: false }` to only run on later changes.
    * @returns {Effect | null} The added effect function or null if the operation failed.
    */
-  addEffect(prop, effect) {
+  addEffect(prop, effect, { immediate = true } = {}) {
     if (typeof effect === 'function' && this.#effects[prop] !== undefined && !this.#effects[prop].includes(effect)) {
       this.#effects[prop].push(effect);
 
-      if (this[/**@type {keyof Module} */ (prop)]) {
+      if (immediate && this[/**@type {keyof Module} */ (prop)]) {
         effect(this[/**@type {keyof Module} */ (prop)], this.options, this.dependencies);
       }
 
@@ -256,11 +259,7 @@ export class Module {
     const mergedDependencies = dependencies ? { ...this.dependencies, ...dependencies } : this.dependencies;
 
     effects.forEach((effect) => {
-      /**@type {Effect<Data>} */ (effect)(
-        effectData,
-        mergedOptions,
-        mergedDependencies,
-      );
+      /**@type {Effect<Data>} */ (effect)(effectData, mergedOptions, mergedDependencies);
     });
   }
 
@@ -336,13 +335,16 @@ export class Module {
       return currentValue;
     }
 
-    const diff = this.#getDiff(/**@type {ModulePropertyValue}*/ (currentValue), /**@type {ModulePropertyValue}*/ (pipedValue));
+    const diff = this.#getDiff(
+      /**@type {ModulePropertyValue}*/ (currentValue),
+      /**@type {ModulePropertyValue}*/ (pipedValue),
+    );
 
     if (!options?.forceUpdate && diff.length === 0) {
       return currentValue;
     }
 
-    const enrichedOptions = { ...options ?? {}, updatedProperties: diff };
+    const enrichedOptions = { ...(options ?? {}), updatedProperties: diff };
     const newValue = setter(pipedValue, enrichedOptions);
 
     this.triggerEffects(property, newValue, enrichedOptions);

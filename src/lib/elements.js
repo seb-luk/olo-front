@@ -5,7 +5,13 @@
 
 // @ts-check
 
-import { COMPONENT_CONTENT_SLOT_VALUE, COMPONENT_NAME_FALLBACK, COMPONENT_ROOT_ELEMENT_MARK, DEFAULT_VIEW, PLACEHOLDER_DYNAMIC, PLACEHOLDER_STATIC } from './constants.js';
+import {
+  COMPONENT_CONTENT_SLOT_VALUE,
+  COMPONENT_NAME_FALLBACK,
+  COMPONENT_ROOT_ELEMENT_MARK,
+  DEFAULT_VIEW,
+  PLACEHOLDER_DYNAMIC,
+} from './constants.js';
 
 import { View } from './view.js';
 
@@ -20,7 +26,6 @@ import { View } from './view.js';
  * } from './modules.d.ts';
  */
 
-
 /**
  * Manages DOM elements, including creation, manipulation, and template compilation.
  * It provides a higher-level API for interacting with the DOM in a structured way.
@@ -33,16 +38,6 @@ export class Elements extends View {
    * @type {{ [key: string]: HTMLElement }}
    */
   #placeholders = {};
-
-  /**
-   * Creates an instance of Elements.
-   * @param {HTMLElement | Selector} [scope] - The scope to operate within. Defaults to the document body.
-   */
-  constructor(
-    scope,
-  ) {
-    super(scope);
-  }
 
   /**
    * Checks if the given index is the last index in a list.
@@ -106,9 +101,9 @@ export class Elements extends View {
    */
   #insertIntoSiblings(selector, element, parent, index = 'LAST') {
     if (parent && element) {
-      const siblings = [
-        ...parent.querySelectorAll(`[data-olo-component="${selector.component}"]`) ?? []
-      ].filter(sibling => sibling !== element);
+      const siblings = [...(parent.querySelectorAll(`[data-olo-component="${selector.component}"]`) ?? [])].filter(
+        (sibling) => sibling !== element,
+      );
 
       if (siblings.length === 0) {
         parent.appendChild(element);
@@ -142,8 +137,10 @@ export class Elements extends View {
     const parentNode = this.get(parent);
     if (parentNode) {
       const selector = this.compileSelector(element);
-      const placeholder =/**@type {HTMLElement} */ (
-        parentNode.querySelector(`[data-olo-placeholder="${PLACEHOLDER_DYNAMIC}"][data-olo-component="${selector.component ?? COMPONENT_NAME_FALLBACK}"]`)
+      const placeholder = /**@type {HTMLElement} */ (
+        parentNode.querySelector(
+          `[data-olo-placeholder="${PLACEHOLDER_DYNAMIC}"][data-olo-component="${selector.component ?? COMPONENT_NAME_FALLBACK}"]`,
+        )
       );
 
       if (placeholder) {
@@ -181,9 +178,10 @@ export class Elements extends View {
     const target = selector instanceof HTMLElement ? selector : this.get(selector);
 
     if (target) {
-      const componentName = selector instanceof HTMLElement
-        ? selector.dataset?.oloComponent ?? COMPONENT_NAME_FALLBACK
-        : selector?.component ?? COMPONENT_NAME_FALLBACK;
+      const componentName =
+        selector instanceof HTMLElement
+          ? (selector.dataset?.oloComponent ?? COMPONENT_NAME_FALLBACK)
+          : (selector?.component ?? COMPONENT_NAME_FALLBACK);
 
       if (remainingItems === 0 && this.#placeholders[componentName]) {
         this.replace(target, this.#placeholders[componentName]);
@@ -220,7 +218,7 @@ export class Elements extends View {
     }
 
     return true;
-  }
+  };
 
   /**
    * Writes content to one or more DOM elements, either as text content or by setting an attribute.
@@ -230,7 +228,7 @@ export class Elements extends View {
    * @param {HTMLElement} [scope] - The scope element to write within. Defaults to the view's scope.
    */
   #writeContent(name, content, attribute, scope = this.scope) {
-    const strContent = content + '';
+    const strContent = `${content}`;
 
     if (attribute !== 'textContent' && !this.#isSafeAttribute(attribute, strContent)) {
       return;
@@ -271,14 +269,10 @@ export class Elements extends View {
    * @param {string} [attribute='textContent'] - The default attribute to write to if not specified in the content keys.
    * @returns {void}
    */
-  update(
-    selector,
-    content,
-    attribute = 'textContent',
-  ) {
+  update(selector, content, attribute = 'textContent') {
     const baseName = selector?.name ?? '';
     if (typeof content === 'object' && content !== null) {
-      Object.keys(content).forEach(key => {
+      Object.keys(content).forEach((key) => {
         this.#writeContent(...this.#compileWriteArgs(baseName, content[key], key));
       });
     } else {
@@ -301,15 +295,17 @@ export class Elements extends View {
 
     const targetScope = html ?? this.scope;
     const enrichedContent = { ...content };
-    const relevantKeys = /** @type {string[]} */ (Object.keys(content).filter(key => content[key] === COMPONENT_CONTENT_SLOT_VALUE));
+    const relevantKeys = /** @type {string[]} */ (
+      Object.keys(content).filter((key) => content[key] === COMPONENT_CONTENT_SLOT_VALUE)
+    );
 
     relevantKeys.forEach((key) => {
       let [name, attribute] = key.split('#');
 
       const isRoot = name === COMPONENT_ROOT_ELEMENT_MARK;
-      name = isRoot ? selector.name ?? name : name;
+      name = isRoot ? (selector.name ?? name) : name;
 
-      const node = (isRoot && targetScope) ? targetScope : this.get({ name }, { scope: targetScope });
+      const node = isRoot && targetScope ? targetScope : this.get({ name }, { scope: targetScope });
 
       if (node) {
         if (!attribute || attribute === 'textContent') {
@@ -333,13 +329,14 @@ export class Elements extends View {
    * @returns {HTMLElement | null} - The found view element, or null if it could not be found.
    */
   searchView(selector) {
-    return this.search([selector])
-      .find(elem => {
+    return (
+      this.search([selector]).find((elem) => {
         if (elem.getAttribute('data-olo-placeholder') === 'STATIC' || elem.tagName.toLowerCase() === 'template') {
           return false;
         }
         return true;
       }) ?? null
+    );
   }
 
   /**
@@ -350,23 +347,30 @@ export class Elements extends View {
    * @returns {HTMLElement | null} - The compiled view element, or null if it could not be created.
    */
   compileView(selector, { template } = {}) {
-    const templateNode = template
-        ?? /** @type {HTMLTemplateElement | null} */ (this.get?.({ component: selector.component, view: selector.view, tag: 'template' }, { scope: document.body }))
-        ?? /** @type {HTMLTemplateElement | null} */ (this.get?.({ view: selector.view ?? DEFAULT_VIEW, tag: 'template' }, { scope: document.body }))
+    const templateNode =
+      template ??
+      /** @type {HTMLTemplateElement | null} */ (
+        this.get?.({ component: selector.component, view: selector.view, tag: 'template' }, { scope: document.body })
+      ) ??
+      /** @type {HTMLTemplateElement | null} */ (
+        this.get?.({ view: selector.view ?? DEFAULT_VIEW, tag: 'template' }, { scope: document.body })
+      );
 
-    let fragment = /** @type {HTMLElement | null} */ (templateNode?.content.firstElementChild?.cloneNode(true) ?? null);
+    const fragment = /** @type {HTMLElement | null} */ (
+      templateNode?.content.firstElementChild?.cloneNode(true) ?? null
+    );
 
-    if(!fragment) {
+    if (!fragment) {
       return fragment;
     }
 
-    if(selector.name) {
+    if (selector.name) {
       fragment.setAttribute('data-olo-name', selector.name);
     }
-    if(selector.component) {
+    if (selector.component) {
       fragment.setAttribute('data-olo-component', selector.component);
     }
-    if(selector.view && selector.view !== DEFAULT_VIEW) {
+    if (selector.view && selector.view !== DEFAULT_VIEW) {
       fragment.setAttribute('data-olo-view', selector.view);
     }
 

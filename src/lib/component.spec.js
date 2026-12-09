@@ -23,34 +23,40 @@ describe('Component', () => {
     Events,
     Router,
     componentBuilder: {
-      buildFromTemplate: vi.fn(async (compName, view, state, options) => {
+      buildFromTemplate: vi.fn(async (compName, _view, _state, _options) => {
         const rootElement = document.createElement('div');
         rootElement.dataset.oloComponent = compName;
         rootElement.textContent = 'Child';
         return { component: compName, rootElement };
       }),
-      buildFromContent: vi.fn(async (compName, state, options) => {
+      buildFromContent: vi.fn(async (compName, _state, _options) => {
         const rootElement = document.createElement('div');
         rootElement.dataset.oloComponent = compName;
         rootElement.textContent = 'Child';
         return { component: compName, rootElement };
-      })
-    }
+      }),
+    },
   });
 
   it('should initialize basic component with state and elements', async () => {
     class MyComponent extends Component {
-      onInit() { this.inited = true; }
+      onInit() {
+        this.inited = true;
+      }
     }
     const root = document.createElement('div');
-    const comp = new MyComponent({ component: 'my-comp', name: 'my-name', properties: {} }, { rootElement: root }, getDependencies());
+    const comp = new MyComponent(
+      { component: 'my-comp', name: 'my-name', properties: {} },
+      { rootElement: root },
+      getDependencies(),
+    );
     await comp.initialized;
     expect(comp.inited).toBe(true);
     expect(comp.component).toBe('my-comp');
     comp.ready.catch(() => {});
     comp.destroy();
   });
-  
+
   it('should compile view when rootElement is omitted', async () => {
     const template = document.createElement('template');
     template.dataset.oloComponent = 'test-comp';
@@ -71,11 +77,17 @@ describe('Component', () => {
     template.content.appendChild(document.createElement('div'));
     template.content.firstElementChild.textContent = 'New';
     document.body.appendChild(template);
-    
+
     class TestComp extends Component {
-      onViewChange(context) { this.viewChanged = context; }
+      onViewChange(context) {
+        this.viewChanged = context;
+      }
     }
-    const comp = new TestComp({ component: 'test-comp', properties: {} }, { rootElement: document.createElement('div') }, getDependencies());
+    const comp = new TestComp(
+      { component: 'test-comp', properties: {} },
+      { rootElement: document.createElement('div') },
+      getDependencies(),
+    );
     await comp.initialized;
     await comp.setView('new-view');
     expect(comp.view).toBe('new-view');
@@ -86,9 +98,15 @@ describe('Component', () => {
 
   it('should handle setView errors gracefully and trigger onError', async () => {
     class TestComp extends Component {
-      onError(err, context) { this.errorCaught = err; }
+      onError(err, _context) {
+        this.errorCaught = err;
+      }
     }
-    const comp = new TestComp({ component: 'test-comp' }, { rootElement: document.createElement('div') }, getDependencies());
+    const comp = new TestComp(
+      { component: 'test-comp' },
+      { rootElement: document.createElement('div') },
+      getDependencies(),
+    );
     await comp.initialized;
     await comp.setView('non-existent');
     expect(comp.errorCaught).toBeDefined();
@@ -100,7 +118,7 @@ describe('Component', () => {
     const root = document.createElement('div');
     root.dataset.oloComponent = 'parent-comp';
     root.dataset.oloName = 'parent-name';
-    
+
     const staticPlaceholder = document.createElement('div');
     staticPlaceholder.dataset.oloComponent = 'child-static';
     staticPlaceholder.dataset.oloPlaceholder = 'STATIC';
@@ -114,19 +132,26 @@ describe('Component', () => {
     document.body.appendChild(root);
 
     const deps = getDependencies();
-    const comp = new Component(
-      { component: 'parent-comp', name: 'parent-name' },
-      { rootElement: root },
-      deps
-    );
+    const comp = new Component({ component: 'parent-comp', name: 'parent-name' }, { rootElement: root }, deps);
 
     await comp.initialized;
 
     expect(deps.componentBuilder.buildFromTemplate).toHaveBeenCalledTimes(1);
-    expect(deps.componentBuilder.buildFromTemplate).toHaveBeenCalledWith('child-static', undefined, expect.anything(), expect.anything(), expect.anything());
+    expect(deps.componentBuilder.buildFromTemplate).toHaveBeenCalledWith(
+      'child-static',
+      undefined,
+      expect.anything(),
+      expect.anything(),
+      expect.anything(),
+    );
 
     expect(deps.componentBuilder.buildFromContent).toHaveBeenCalledTimes(1);
-    expect(deps.componentBuilder.buildFromContent).toHaveBeenCalledWith('', expect.anything(), expect.anything(), expect.anything());
+    expect(deps.componentBuilder.buildFromContent).toHaveBeenCalledWith(
+      '',
+      expect.anything(),
+      expect.anything(),
+      expect.anything(),
+    );
 
     comp.ready.catch(() => {});
     comp.destroy();
@@ -134,9 +159,15 @@ describe('Component', () => {
 
   it('should mount and trigger onReady', async () => {
     class TestComp extends Component {
-      onReady() { this.isReady = true; }
+      onReady() {
+        this.isReady = true;
+      }
     }
-    const comp = new TestComp({ component: 'test-comp' }, { rootElement: document.createElement('div') }, getDependencies());
+    const comp = new TestComp(
+      { component: 'test-comp' },
+      { rootElement: document.createElement('div') },
+      getDependencies(),
+    );
     await comp.mount();
     await comp.ready;
     expect(comp.isReady).toBe(true);
@@ -147,7 +178,7 @@ describe('Component', () => {
     const comp = new Component(
       { component: 'test-comp', mode: ['active'] },
       { rootElement: document.createElement('div'), modes: { DEFAULT: ['active', 'inactive'] } },
-      getDependencies()
+      getDependencies(),
     );
     await comp.initialized;
     expect(comp.state.mode).toEqual(['active']);
@@ -270,5 +301,59 @@ describe('Component', () => {
     expect(comp.name).toBe('dataset-name');
     comp.ready.catch(() => {});
     comp.destroy();
+  });
+
+  describe('static defaults', () => {
+    class Disclosure extends Component {
+      static defaults = { properties: { open: false }, mode: ['closed', 'open'] };
+    }
+
+    const mount = () => {
+      const rootElement = document.createElement('div');
+      rootElement.dataset.oloComponent = 'disclosure';
+      document.body.appendChild(rootElement);
+      return rootElement;
+    };
+
+    it('creates a State from class defaults for hydrated markup and writes the initial mode', async () => {
+      const rootElement = mount();
+      // ComponentBuilder hydrates with a bare selector whose unknown keys are undefined.
+      const comp = new Disclosure({ name: undefined, component: 'disclosure' }, { rootElement }, getDependencies());
+      await comp.initialized;
+
+      expect(comp.state.properties).toMatchObject({ open: false });
+      expect(comp.state.mode).toEqual(['closed']);
+      expect(rootElement.dataset.oloMode).toBe('closed');
+      expect(comp.name).toMatch(/^disclosure_/);
+
+      comp.state.setMode('open');
+      expect(rootElement.dataset.oloMode).toBe('open');
+      comp.ready.catch(() => {});
+      comp.destroy();
+    });
+
+    it('gives every instance its own copy of the defaults', async () => {
+      const first = new Disclosure(undefined, { rootElement: mount() }, getDependencies());
+      const second = new Disclosure(undefined, { rootElement: mount() }, getDependencies());
+      await Promise.all([first.initialized, second.initialized]);
+
+      first.state.properties.open = true;
+      expect(second.state.properties.open).toBe(false);
+      expect(Disclosure.defaults.properties.open).toBe(false);
+      for (const comp of [first, second]) {
+        comp.ready.catch(() => {});
+        comp.destroy();
+      }
+    });
+
+    it('lets explicitly passed state win over defaults', async () => {
+      const comp = new Disclosure({ properties: { open: true } }, { rootElement: mount() }, getDependencies());
+      await comp.initialized;
+
+      expect(comp.state.properties).toMatchObject({ open: true });
+      expect(comp.state.mode).toEqual(['closed']);
+      comp.ready.catch(() => {});
+      comp.destroy();
+    });
   });
 });

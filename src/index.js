@@ -6,6 +6,11 @@
  * @module olo-front
  */
 
+import { createApp } from './lib/app.js';
+import { Children } from './lib/children.js';
+// Core Modules
+import { Component } from './lib/component.js';
+import { ComponentBuilder } from './lib/component-builder.js';
 // Constants
 import {
   COMPONENT_CONTENT_SLOT_VALUE,
@@ -16,28 +21,17 @@ import {
   PLACEHOLDER_STATIC,
   ROUTER_STATE_NAME,
 } from './lib/constants.js';
-// Reactivity & State
-import {
-  ContentDatasetPipe,
-  ContentViewEffect,
-  PropertiesDatasetPipe,
-  State,
-} from './lib/state.js';
-import { CurrentViewEffect, Mode } from './lib/mode.js';
+import { Elements } from './lib/elements.js';
 // Events
 import { Events, OloEvent } from './lib/events.js';
-
-import { Children } from './lib/children.js';
-// Core Modules
-import { Component } from './lib/component.js';
-import { ComponentBuilder } from './lib/component-builder.js';
-import { Elements } from './lib/elements.js';
 import { Meta } from './lib/meta.js';
+import { CurrentViewEffect, Mode } from './lib/mode.js';
 import { Module } from './lib/module.js';
-import { createApp } from './lib/app.js';
 // Routing & Meta & Mode
 import { Router } from './lib/router.js';
 import { RouterOutlet } from './lib/router-outlet.js';
+// Reactivity & State
+import { ContentDatasetPipe, ContentViewEffect, PropertiesDatasetPipe, State } from './lib/state.js';
 // DOM & Templating
 import { View } from './lib/view.js';
 
@@ -56,35 +50,35 @@ Module.dependencies = {
 };
 
 // Core Modules
-export { Component, ComponentBuilder, Module, createApp };
-
 // DOM & Templating
-export { View, Elements };
-
 // Reactivity & State
-export {
-  State,
-  ContentViewEffect,
-  ContentDatasetPipe,
-  PropertiesDatasetPipe,
-  Mode,
-  CurrentViewEffect,
-  Children,
-};
-
 // Events
-export { Events, OloEvent };
-
 // Routing & Meta & Mode
-export { Router, RouterOutlet, Meta };
-
 // Constants
 export {
+  Children,
+  COMPONENT_CONTENT_SLOT_VALUE,
   COMPONENT_NAME_FALLBACK,
   COMPONENT_ROOT_ELEMENT_MARK,
-  COMPONENT_CONTENT_SLOT_VALUE,
-  PLACEHOLDER_STATIC,
-  PLACEHOLDER_DYNAMIC,
+  Component,
+  ComponentBuilder,
+  ContentDatasetPipe,
+  ContentViewEffect,
+  CurrentViewEffect,
+  createApp,
   DEFAULT_VIEW,
+  Elements,
+  Events,
+  Meta,
+  Mode,
+  Module,
+  OloEvent,
+  PLACEHOLDER_DYNAMIC,
+  PLACEHOLDER_STATIC,
+  PropertiesDatasetPipe,
   ROUTER_STATE_NAME,
+  Router,
+  RouterOutlet,
+  State,
+  View,
 };

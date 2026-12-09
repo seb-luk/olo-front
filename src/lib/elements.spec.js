@@ -10,7 +10,7 @@ describe('Elements', () => {
   it('should compose selector correctly', () => {
     const scope = document.createElement('div');
     const elements = new Elements(scope);
-    
+
     const compiled = elements.compileSelector({ name: 'test-name', component: 'test-comp' });
     expect(compiled).toEqual({ name: 'test-name', component: 'test-comp', view: undefined, tag: undefined });
   });
@@ -29,10 +29,10 @@ describe('Elements', () => {
 
     const elements = new Elements(scope);
     const results = elements.search([{ component: 'test-comp' }]);
-    
+
     expect(results.length).toBe(1);
     expect(results[0].dataset.oloName).toBe('test-name');
-    
+
     document.body.removeChild(scope);
   });
 
@@ -44,17 +44,17 @@ describe('Elements', () => {
     placeholder.dataset.oloComponent = 'test-comp';
     scope.appendChild(placeholder);
     document.body.appendChild(scope);
-    
+
     const elements = new Elements(document.body);
-    
+
     const newElement = document.createElement('span');
     newElement.dataset.oloComponent = 'test-comp';
-    
+
     elements.insert(newElement, { component: 'parent' });
-    
+
     expect(scope.contains(newElement)).toBe(true);
     expect(scope.contains(placeholder)).toBe(false);
-    
+
     document.body.removeChild(scope);
   });
 
@@ -63,25 +63,25 @@ describe('Elements', () => {
     const parent = document.createElement('div');
     parent.dataset.oloComponent = 'parent-comp';
     scope.appendChild(parent);
-    
+
     const child1 = document.createElement('span');
     child1.dataset.oloComponent = 'child-comp';
     const child2 = document.createElement('span');
     child2.dataset.oloComponent = 'child-comp';
     parent.appendChild(child1);
     parent.appendChild(child2);
-    
+
     document.body.appendChild(scope);
     const elements = new Elements(scope);
-    
+
     const newElement = document.createElement('span');
     newElement.dataset.oloComponent = 'child-comp';
     newElement.dataset.oloName = 'new-child';
-    
+
     elements.insert(newElement, { component: 'parent-comp' }, 1);
-    
+
     expect(parent.childNodes[1]).toBe(newElement);
-    
+
     document.body.removeChild(scope);
   });
 
@@ -96,12 +96,12 @@ describe('Elements', () => {
     `;
     document.body.appendChild(scope);
     const elements = new Elements(scope);
-    
+
     elements.move({ name: 'child1' }, { component: 'parent-comp' }, 2);
-    
+
     const parent = scope.querySelector('[data-olo-component="parent-comp"]');
     expect(parent.children[2].dataset.oloName).toBe('child1');
-    
+
     document.body.removeChild(scope);
   });
 
@@ -115,29 +115,32 @@ describe('Elements', () => {
     `;
     document.body.appendChild(scope);
     const elements = new Elements(scope);
-    
+
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-    elements.update({ component: 'comp' }, {
-      'text': 'Hello World',
-      'link#href': 'https://safe.com',
-      'link#onclick': 'alert(1)', 
-      'link#href2': 'javascript:alert(1)' 
-    });
+    elements.update(
+      { component: 'comp' },
+      {
+        text: 'Hello World',
+        'link#href': 'https://safe.com',
+        'link#onclick': 'alert(1)',
+        'link#href2': 'javascript:alert(1)',
+      },
+    );
 
     const link = scope.querySelector('[data-olo-name="link"]');
     const text = scope.querySelector('[data-olo-name="text"]');
-    
+
     expect(text.textContent).toBe('Hello World');
     expect(link.getAttribute('onclick')).toBeNull(); // Blocked by startsWith('on')
     expect(link.getAttribute('href')).toBe('https://safe.com'); // Safe URL
     expect(link.getAttribute('href2')).toBeNull(); // Blocked by universal URL scheme check
-    
+
     expect(warnSpy).toHaveBeenCalled();
-    
+
     elements.update({ name: 'text' }, 'Updated Single Text');
     expect(text.textContent).toBe('Updated Single Text');
-    
+
     document.body.removeChild(scope);
   });
 
@@ -150,24 +153,24 @@ describe('Elements', () => {
       <a data-olo-name="child2" href="https://example.com">Link</a>
     `;
     document.body.appendChild(scope); // scope is now the component root itself
-    
+
     const elements = new Elements(scope);
-    
+
     const request = {
-      'child1': 'OLO-SLOT',
+      child1: 'OLO-SLOT',
       'child2#href': 'OLO-SLOT',
       'ROOT#data-olo-component': 'OLO-SLOT',
-      'missing': 'OLO-SLOT',
-      'normal': 'keep'
+      missing: 'OLO-SLOT',
+      normal: 'keep',
     };
-    
+
     const res = elements.extractContent({ name: 'comp-root' }, request, scope);
     expect(res.child1).toBe('Extracted Text');
     expect(res['child2#href']).toBe('https://example.com');
     expect(res['ROOT#data-olo-component']).toBe('comp');
     expect(res.missing).toBeUndefined();
     expect(res.normal).toBe('keep');
-    
+
     document.body.removeChild(scope);
   });
 
@@ -179,15 +182,15 @@ describe('Elements', () => {
       </template>
     `;
     document.body.appendChild(scope);
-    
+
     const elements = new Elements(scope);
     const fragment = elements.compileView({ component: 'comp', name: 'instance1', view: 'custom' });
-    
+
     expect(fragment.dataset.oloName).toBe('instance1');
     expect(fragment.dataset.oloComponent).toBe('comp');
     expect(fragment.dataset.oloView).toBe('custom');
     expect(fragment.textContent.trim()).toBe('Compiled!');
-    
+
     document.body.removeChild(scope);
   });
 

@@ -48,9 +48,7 @@ export function createApp(options = {}) {
   };
 
   const hasFallback = components.some((entry) =>
-    typeof entry === 'string'
-      ? entry === COMPONENT_NAME_FALLBACK
-      : entry?.component === COMPONENT_NAME_FALLBACK,
+    typeof entry === 'string' ? entry === COMPONENT_NAME_FALLBACK : entry?.component === COMPONENT_NAME_FALLBACK,
   );
 
   /** @type {(ComponentAssets | string)[]} */
@@ -84,8 +82,7 @@ export function createApp(options = {}) {
       return undefined;
     }
 
-    const resolvedComponent =
-      rootComponent ?? rootElement.dataset.oloComponent ?? COMPONENT_NAME_FALLBACK;
+    const resolvedComponent = rootComponent ?? rootElement.dataset.oloComponent ?? COMPONENT_NAME_FALLBACK;
     const resolvedName = rootName ?? rootElement.dataset.oloName ?? resolvedComponent;
     const StateCtor = dependencies.State ?? State;
     const rootState = new StateCtor(

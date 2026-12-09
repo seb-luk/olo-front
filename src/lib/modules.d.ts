@@ -167,12 +167,14 @@ export interface ElementsOptions extends BaseModuleOptions {
  * and returns transformed data.
  * @template Data - The type of data being processed.
  */
+// biome-ignore lint/suspicious/noExplicitAny: pipe registries hold pipes for differently typed properties; `unknown` would reject every typed pipe.
 export type Pipe<Data = any> = (data: Data, options?: ModuleOptions, dependencies?: ModuleDependencies) => Data;
 
 /**
  * A side-effect callback triggered when a property changes, receiving the new value, options, and dependencies.
  * @template Data - The type of data passed to the effect.
  */
+// biome-ignore lint/suspicious/noExplicitAny: effect registries hold effects for differently typed properties; `unknown` would reject every typed effect.
 export type Effect<Data = any> = (data: Data, options?: ModuleOptions, dependencies?: ModuleDependencies) => void;
 
 /**
@@ -200,6 +202,7 @@ export interface SetterOptions {
  * Base module interface providing pipeline transformations, side-effects, options, and dependency injection.
  */
 export interface Module {
+  // biome-ignore lint/suspicious/noExplicitAny: modules register properties at runtime (registerProperty) and expose them as plain fields.
   [key: string]: any;
 
   /** Map of registered pipe functions keyed by property name. */
@@ -230,7 +233,7 @@ export interface Module {
    * @param dependencies - Additional dependencies merged with module dependencies.
    * @returns The final transformed data.
    */
-  applyPipes?: <Data = any>(
+  applyPipes?: <Data = unknown>(
     prop: string,
     data: Data,
     options?: ModuleOptions,
@@ -246,7 +249,7 @@ export interface Module {
    * @param effect - Effect callback to register.
    * @returns The added effect callback or null if invalid/duplicate.
    */
-  addEffect?: (prop: string, effect?: Effect) => Effect | null;
+  addEffect?: (prop: string, effect?: Effect, options?: { immediate?: boolean }) => Effect | null;
 
   /**
    * Removes a specific effect or all effects from a property.
@@ -263,7 +266,7 @@ export interface Module {
    * @param options - Options passed to the effect functions.
    * @param dependencies - Dependencies passed to the effect functions.
    */
-  triggerEffects?: (prop?: string, data?: any, options?: ModuleOptions, dependencies?: ModuleDependencies) => void;
+  triggerEffects?: (prop?: string, data?: unknown, options?: ModuleOptions, dependencies?: ModuleDependencies) => void;
 
   /** Module configuration options. */
   options?: ModuleOptions;
@@ -290,6 +293,8 @@ export interface BaseModuleOptions {
   effects?: { [key: string]: Effect[] };
   /** Whether changes should automatically propagate to the DOM view. */
   updateView?: boolean;
+  /** Owning state module (set on `Mode` by `State`), used to resolve the bound root element. */
+  state?: { options?: { rootElement?: HTMLElement } };
 }
 
 /**
@@ -474,6 +479,14 @@ export interface PolyfillsDependencies {
 /**
  * Options used to configure a Component instance.
  */
+/** Class-level default state for a component (`static defaults`). */
+export interface ComponentDefaults {
+  properties?: StateProperties;
+  content?: { [key: string]: unknown };
+  /** Every mode the component uses; an array declares one set and starts on its first entry. */
+  mode?: string[] | { modes?: { [set: string]: string[] }; current?: string[] };
+}
+
 export interface ComponentOptions extends BaseModuleOptions {
   /** Active view or template name. */
   view?: string;
@@ -550,12 +563,21 @@ export interface ComponentModule extends Selector, Module {
    */
   on?: {
     (config: EventListenerConfig): HTMLElement | Window | undefined;
-    (event: string, callback: (this: Element, ev: Event) => any, options?: EventOptions): HTMLElement | Window | undefined;
-    (target: string | HTMLElement | Window, event: string, callback: (this: Element, ev: Event) => any, options?: EventOptions): HTMLElement | Window | undefined;
+    (
+      event: string,
+      callback: (this: Element, ev: Event) => unknown,
+      options?: EventOptions,
+    ): HTMLElement | Window | undefined;
+    (
+      target: string | HTMLElement | Window,
+      event: string,
+      callback: (this: Element, ev: Event) => unknown,
+      options?: EventOptions,
+    ): HTMLElement | Window | undefined;
     (
       target?: EventListenerConfig | string | HTMLElement | Window,
-      eventOrCallback?: string | ((this: Element, ev: Event) => any),
-      callback?: ((this: Element, ev: Event) => any),
+      eventOrCallback?: string | ((this: Element, ev: Event) => unknown),
+      callback?: (this: Element, ev: Event) => unknown,
       options?: EventOptions,
     ): HTMLElement | Window | undefined;
   };
@@ -577,12 +599,21 @@ export interface ComponentModule extends Selector, Module {
    */
   off?: {
     (config: EventListenerConfig): HTMLElement | Window | undefined;
-    (event: string, callback: (this: Element, ev: Event) => any, options?: EventOptions): HTMLElement | Window | undefined;
-    (target: string | HTMLElement | Window, event: string, callback: (this: Element, ev: Event) => any, options?: EventOptions): HTMLElement | Window | undefined;
+    (
+      event: string,
+      callback: (this: Element, ev: Event) => unknown,
+      options?: EventOptions,
+    ): HTMLElement | Window | undefined;
+    (
+      target: string | HTMLElement | Window,
+      event: string,
+      callback: (this: Element, ev: Event) => unknown,
+      options?: EventOptions,
+    ): HTMLElement | Window | undefined;
     (
       target?: EventListenerConfig | string | HTMLElement | Window,
-      eventOrCallback?: string | ((this: Element, ev: Event) => any),
-      callback?: ((this: Element, ev: Event) => any),
+      eventOrCallback?: string | ((this: Element, ev: Event) => unknown),
+      callback?: (this: Element, ev: Event) => unknown,
       options?: EventOptions,
     ): HTMLElement | Window | undefined;
   };
@@ -626,7 +657,7 @@ export interface EventListenerConfig {
   /** Event type name (e.g. 'click', 'oloEvent'). Defaults to 'oloEvent'. */
   event?: string;
   /** Callback invoked when the event is triggered. */
-  callback?: (this: Element, ev: Event) => any;
+  callback?: (this: Element, ev: Event) => unknown;
   /** Additional event options. */
   options?: EventOptions;
 }
@@ -652,12 +683,17 @@ export interface EventsModule extends ViewModule {
    */
   listen?: {
     (config: EventListenerConfig): HTMLElement | Window;
-    (event: string, callback: (this: Element, ev: Event) => any, options?: EventOptions): HTMLElement | Window;
-    (target: string | HTMLElement | Window, event: string, callback: (this: Element, ev: Event) => any, options?: EventOptions): HTMLElement | Window;
+    (event: string, callback: (this: Element, ev: Event) => unknown, options?: EventOptions): HTMLElement | Window;
+    (
+      target: string | HTMLElement | Window,
+      event: string,
+      callback: (this: Element, ev: Event) => unknown,
+      options?: EventOptions,
+    ): HTMLElement | Window;
     (
       configOrTarget?: EventListenerConfig | string | HTMLElement | Window,
-      eventOrCallback?: string | ((this: Element, ev: Event) => any),
-      callback?: ((this: Element, ev: Event) => any),
+      eventOrCallback?: string | ((this: Element, ev: Event) => unknown),
+      callback?: (this: Element, ev: Event) => unknown,
       options?: EventOptions,
     ): HTMLElement | Window;
   };
@@ -679,12 +715,17 @@ export interface EventsModule extends ViewModule {
    */
   unlisten?: {
     (config: EventListenerConfig): HTMLElement | Window;
-    (event: string, callback: (this: Element, ev: Event) => any, options?: EventOptions): HTMLElement | Window;
-    (target: string | HTMLElement | Window, event: string, callback: (this: Element, ev: Event) => any, options?: EventOptions): HTMLElement | Window;
+    (event: string, callback: (this: Element, ev: Event) => unknown, options?: EventOptions): HTMLElement | Window;
+    (
+      target: string | HTMLElement | Window,
+      event: string,
+      callback: (this: Element, ev: Event) => unknown,
+      options?: EventOptions,
+    ): HTMLElement | Window;
     (
       configOrTarget?: EventListenerConfig | string | HTMLElement | Window,
-      eventOrCallback?: string | ((this: Element, ev: Event) => any),
-      callback?: ((this: Element, ev: Event) => any),
+      eventOrCallback?: string | ((this: Element, ev: Event) => unknown),
+      callback?: (this: Element, ev: Event) => unknown,
       options?: EventOptions,
     ): HTMLElement | Window;
   };
@@ -715,6 +756,7 @@ export interface EventsOptions extends BaseModuleOptions {
 // ============================================================================
 
 /** Constructor type for Component classes. */
+// biome-ignore lint/suspicious/noExplicitAny: must accept component subclasses with any constructor signature.
 export type ComponentClass = { new (...args: any[]): ComponentModule };
 
 /**
@@ -857,7 +899,10 @@ export interface StateModule extends Selector, Module {
    * @param options - Setter options controlling view updates and forceUpdate.
    * @returns The updated StateContent.
    */
-  setContent?: (content?: StateContent | HTMLElement | { dataset?: Record<string, string | undefined> }, options?: SetterOptions) => StateContent;
+  setContent?: (
+    content?: StateContent | HTMLElement | { dataset?: Record<string, string | undefined> },
+    options?: SetterOptions,
+  ) => StateContent;
 
   /**
    * Sets or merges state properties and triggers property effects.
@@ -865,7 +910,10 @@ export interface StateModule extends Selector, Module {
    * @param options - Setter options.
    * @returns The updated StateProperties.
    */
-  setProperties?: (properties?: StateProperties | HTMLElement | { dataset?: Record<string, string | undefined> }, options?: SetterOptions) => StateProperties;
+  setProperties?: (
+    properties?: StateProperties | HTMLElement | { dataset?: Record<string, string | undefined> },
+    options?: SetterOptions,
+  ) => StateProperties;
 
   /**
    * Binds a ComponentModule instance or identifier to this state.

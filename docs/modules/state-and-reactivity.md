@@ -43,6 +43,12 @@ console.log(counter.count); // 0
 - **Effects** (`this.addEffect(property, (data, options, deps) => { ... })`):
   Impure side effects. Use them to trigger DOM updates, log metrics, dispatch events, or persist to `localStorage`.
 
+`addEffect` runs the new effect once immediately with the current value, so an effect that renders the DOM doubles as the initial render. Pass `{ immediate: false }` to react only to later changes:
+
+```javascript
+this.addEffect('count', (val) => announce(`Count is ${val}`), { immediate: false });
+```
+
 ---
 
 ## 2. The `State` Class

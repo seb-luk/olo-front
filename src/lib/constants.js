@@ -46,4 +46,3 @@ export const DEFAULT_VIEW = 'default';
  * @type {string}
  */
 export const ROUTER_STATE_NAME = 'OLO-LOCATION';
-

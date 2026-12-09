@@ -46,12 +46,8 @@ export class View {
    * The scope can be an HTMLElement or a selector object. If no scope is provided, it defaults to the document body.
    * @param {HTMLElement | Selector} [scope] - The initial scope of the view.
    */
-  constructor(
-    scope
-  ) {
-    this.#scope = scope instanceof HTMLElement
-      ? scope
-      : /**@type {HTMLHtmlElement}*/ (document.querySelector('html'))
+  constructor(scope) {
+    this.#scope = scope instanceof HTMLElement ? scope : /**@type {HTMLHtmlElement}*/ (document.querySelector('html'));
   }
 
   /**
@@ -67,18 +63,21 @@ export class View {
       return { name: element };
     }
 
-    const selector = element instanceof HTMLElement
-      ? {
-      name: element?.dataset.oloName,
-      component: element?.dataset.oloComponent === COMPONENT_NAME_FALLBACK ? undefined : element?.dataset.oloComponent,
-      view: element?.dataset.oloView === DEFAULT_VIEW ? undefined : element?.dataset.oloView,
-      tag: includeTag ? element?.tagName.toLowerCase() : undefined,
-    } : {
-      name: element?.name,
-      component: element?.component,
-      view: element?.view === DEFAULT_VIEW ? undefined : element?.view,
-      tag: includeTag ? /**@type {{ [key: string]: string }} */ (element)?.tag : undefined,
-    };
+    const selector =
+      element instanceof HTMLElement
+        ? {
+            name: element?.dataset.oloName,
+            component:
+              element?.dataset.oloComponent === COMPONENT_NAME_FALLBACK ? undefined : element?.dataset.oloComponent,
+            view: element?.dataset.oloView === DEFAULT_VIEW ? undefined : element?.dataset.oloView,
+            tag: includeTag ? element?.tagName.toLowerCase() : undefined,
+          }
+        : {
+            name: element?.name,
+            component: element?.component,
+            view: element?.view === DEFAULT_VIEW ? undefined : element?.view,
+            tag: includeTag ? /**@type {{ [key: string]: string }} */ (element)?.tag : undefined,
+          };
 
     return selector;
   }
@@ -105,35 +104,30 @@ export class View {
     let tag = '';
 
     const compiled = this.compileSelector(properties, { includeTag: true });
-    const attributes = Object.keys(compiled).reduce(
-      (selector, key) => {
-        if (!/^[a-zA-Z0-9_:-]+$/.test(key)) {
-          return selector;
-        }
-
-        if (key === 'tag') {
-          const rawTag = /**@type {Object<string, string | undefined>} */ (compiled)[key] ?? '';
-          tag = /^[a-zA-Z0-9_-]+$/.test(rawTag) ? rawTag : '';
-          return selector;
-        }
-
-        if (typeof /**@type {Object<string, string | undefined>} */ (compiled)[key] === 'string') {
-          const rawValue = /**@type {Object<string, string | undefined>} */ (compiled)[key];
-          const valueString = rawValue !== undefined && rawValue !== ''
-            ? `=${this.#escapeCSS(rawValue)}`
-            : '';
-
-          if (key === 'name' || key === 'component' || key === 'route' || key === 'placeholder' || key === 'view') {
-            return `${selector}[data-olo-${key}${valueString}]`;
-          }
-
-          return `${selector}[${key}${valueString}]`;
-        }
-
+    const attributes = Object.keys(compiled).reduce((selector, key) => {
+      if (!/^[a-zA-Z0-9_:-]+$/.test(key)) {
         return selector;
-      },
-      '',
-    );
+      }
+
+      if (key === 'tag') {
+        const rawTag = /**@type {Object<string, string | undefined>} */ (compiled)[key] ?? '';
+        tag = /^[a-zA-Z0-9_-]+$/.test(rawTag) ? rawTag : '';
+        return selector;
+      }
+
+      if (typeof (/**@type {Object<string, string | undefined>} */ (compiled)[key]) === 'string') {
+        const rawValue = /**@type {Object<string, string | undefined>} */ (compiled)[key];
+        const valueString = rawValue !== undefined && rawValue !== '' ? `=${this.#escapeCSS(rawValue)}` : '';
+
+        if (key === 'name' || key === 'component' || key === 'route' || key === 'placeholder' || key === 'view') {
+          return `${selector}[data-olo-${key}${valueString}]`;
+        }
+
+        return `${selector}[${key}${valueString}]`;
+      }
+
+      return selector;
+    }, '');
 
     return tag || attributes ? `${tag}${attributes}` : '*';
   }
@@ -191,7 +185,9 @@ export class View {
     }
 
     const compiled = this.#composeSelector(selector);
-    const children = /**@type {NodeListOf<HTMLElement>} */ (/**@type {HTMLElement} */ (scope).querySelectorAll(compiled));
+    const children = /**@type {NodeListOf<HTMLElement>} */ (
+      /**@type {HTMLElement} */ (scope).querySelectorAll(compiled)
+    );
 
     for (const child of children) {
       if (this.#isWithinBoundary(child, scope)) {
@@ -199,10 +195,7 @@ export class View {
       }
     }
 
-    const scopeCheck = this.#checkScope(
-      selector,
-      { scope: /**@type {HTMLElement} */ (scope) },
-    );
+    const scopeCheck = this.#checkScope(selector, { scope: /**@type {HTMLElement} */ (scope) });
 
     if (scopeCheck) {
       return scopeCheck;
@@ -231,7 +224,9 @@ export class View {
 
     const query = selectors.map((selector) => this.#composeSelector(selector)).join(', ');
 
-    const children = /**@type {NodeListOf<HTMLElement>} */ (/**@type {HTMLElement} */ (targetScope).querySelectorAll(query));
+    const children = /**@type {NodeListOf<HTMLElement>} */ (
+      /**@type {HTMLElement} */ (targetScope).querySelectorAll(query)
+    );
     const results = [];
 
     for (const child of children) {

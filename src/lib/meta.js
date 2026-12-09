@@ -52,7 +52,7 @@ export class Meta {
     twitterHandle: ['meta twitter:site'],
     canonicalUrl: ['link canonical', 'meta og:url'],
     language: ['meta content-language'],
-  }
+  };
 
   /**
    * Retrieves the current URL segments (pathname, hostname, etc.) from the window location.
@@ -184,47 +184,47 @@ export class Meta {
    */
   updateMetaData(content) {
     for (const key in Meta.#KEY_TAG_MAP) {
+      const tags = Meta.#KEY_TAG_MAP[key];
 
-        const tags = Meta.#KEY_TAG_MAP[key];
+      tags.forEach((selector) => {
+        const [tag, attr] = selector.split(' ');
 
-        tags.forEach((selector) => {
-          const [tag, attr] = selector.split(' ');
+        let tagELement =
+          this.head?.querySelector(`${tag}${attr ? `[name="${attr}"]` : ''}`) ??
+          this.head?.querySelector(`${tag}${attr ? `[property="${attr}"]` : ''}`) ??
+          this.head?.querySelector(`${tag}${attr ? `[http-equiv="${attr}"]` : ''}`);
 
-          let tagELement = this.head?.querySelector(`${tag}${attr ? `[name="${attr}"]` : ''}`)
-            ?? this.head?.querySelector(`${tag}${attr ? `[property="${attr}"]` : ''}`)
-            ?? this.head?.querySelector(`${tag}${attr ? `[http-equiv="${attr}"]` : ''}`);
+        const tagExists = !!tagELement;
 
-          const tagExists = !!tagELement;
+        if (content[key] !== undefined) {
+          tagELement = tagELement || document.createElement(tag);
 
-          if (content[key] !== undefined) {
-             tagELement = tagELement || document.createElement(tag);
-
-            switch (tag) {
-              case 'title':
-                tagELement.textContent = `${content[key]}`;
-                break;
-              case 'link':
-                tagELement.setAttribute('rel', attr);
-                tagELement.setAttribute('href', `${content[key]}`);
-                break;
-              case 'meta':
-                if (Meta.#HTTP_HEADERS.includes(attr)) {
-                  tagELement.setAttribute('http-equiv', attr);
-                } else {
-                  tagELement.setAttribute('name', attr);
-                  tagELement.setAttribute('property', attr);
-                }
-                tagELement.setAttribute('content', `${content[key]}`);
-                break;
-            }
-
-            if (!tagExists) {
-              this.addMetaElements(tagELement);
-            }
-          } else if (tagELement) {
-            tagELement.remove();
+          switch (tag) {
+            case 'title':
+              tagELement.textContent = `${content[key]}`;
+              break;
+            case 'link':
+              tagELement.setAttribute('rel', attr);
+              tagELement.setAttribute('href', `${content[key]}`);
+              break;
+            case 'meta':
+              if (Meta.#HTTP_HEADERS.includes(attr)) {
+                tagELement.setAttribute('http-equiv', attr);
+              } else {
+                tagELement.setAttribute('name', attr);
+                tagELement.setAttribute('property', attr);
+              }
+              tagELement.setAttribute('content', `${content[key]}`);
+              break;
           }
-        });
+
+          if (!tagExists) {
+            this.addMetaElements(tagELement);
+          }
+        } else if (tagELement) {
+          tagELement.remove();
+        }
+      });
     }
   }
 
@@ -248,10 +248,16 @@ export class Meta {
     }
 
     metaTags.forEach((metaTag) => {
-      const property = metaTag.getAttribute('name') ?? metaTag.getAttribute('property') ?? metaTag.getAttribute('http-equiv') ?? metaTag.getAttribute('rel');
+      const property =
+        metaTag.getAttribute('name') ??
+        metaTag.getAttribute('property') ??
+        metaTag.getAttribute('http-equiv') ??
+        metaTag.getAttribute('rel');
 
       if (property) {
-        const propKey = Object.keys(Meta.#KEY_TAG_MAP).find(key => Meta.#KEY_TAG_MAP[key].includes(`${metaTag.tagName.toLowerCase()} ${property}`));
+        const propKey = Object.keys(Meta.#KEY_TAG_MAP).find((key) =>
+          Meta.#KEY_TAG_MAP[key].includes(`${metaTag.tagName.toLowerCase()} ${property}`),
+        );
 
         if (propKey) {
           const content = metaTag.getAttribute('content') ?? metaTag.getAttribute('href');

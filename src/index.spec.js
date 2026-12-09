@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import {
   Children,
   Component,
@@ -12,7 +13,6 @@ import {
   State,
   View,
 } from './index.js';
-import { describe, expect, it } from 'vitest';
 
 describe('olo-front exports', () => {
   it('should export all primary framework classes and modules', () => {
@@ -110,7 +110,7 @@ describe('olo-front in DOM environment (happy-dom)', () => {
             component: 'counter',
             content: { countDisplay: 0, doubleDisplay: 0 },
           },
-          { rootElement }
+          { rootElement },
         );
 
         this.state.addPipe('content', (content) => ({
@@ -149,4 +149,3 @@ describe('olo-front in DOM environment (happy-dom)', () => {
     root.remove();
   });
 });
-

@@ -71,6 +71,12 @@ console.log(buttonMode.current); // ['IDLE', 'LIGHT']
 // DOM: data-olo-mode="idle light"
 ```
 
+A plain array is shorthand for a single set named `DEFAULT`; its first entry becomes the initial mode:
+
+```javascript
+new Mode(['closed', 'open'], options, deps); // current: ['closed']
+```
+
 ### Transitioning Modes
 
 Setting a mode automatically finds which set it belongs to and updates it:
@@ -85,6 +91,8 @@ console.log(buttonMode.current); // ['LOADING', 'LIGHT']
 buttonMode.setCurrent(['SUCCESS', 'DARK']);
 // DOM: data-olo-mode="success dark"
 ```
+
+Modes that were not declared in any set are ignored, and `setCurrent` logs a `[olo-front] Mode "…" of "…" is not declared and was ignored` warning listing the declared modes. Declare every mode a component uses up front.
 
 ---
 

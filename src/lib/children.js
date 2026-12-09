@@ -1,5 +1,5 @@
 // @ts-check
- 
+
 /**
  * @fileoverview Manages collections of child states, coordinating component instances, virtual states, and DOM ordering.
  * @module children
@@ -20,7 +20,6 @@ import { Module } from './module.js';
  *  StateOptions,
  * } from './modules.d.ts';
  */
-
 
 /**
  * Manages a collection of child states, including both component and virtual states.
@@ -77,7 +76,7 @@ export class Children extends Module {
       this.#elements = new this.dependencies.Elements(options?.scope ?? options?.selector);
     }
 
-    const children = Array.isArray(states) ? states : states.states ?? [];
+    const children = Array.isArray(states) ? states : (states.states ?? []);
 
     children.forEach((state) => {
       this.insert(state, undefined, this.options);
@@ -95,13 +94,13 @@ export class Children extends Module {
     if (name === undefined) return undefined;
 
     if (virtualElements === true) {
-      return this.#virtualStates.find(s => s.name === name);
+      return this.#virtualStates.find((s) => s.name === name);
     }
 
-    const comp = this.#componentStates.find(s => s.name === name);
+    const comp = this.#componentStates.find((s) => s.name === name);
     if (comp !== undefined || virtualElements === false) return comp;
 
-    return this.#virtualStates.find(s => s.name === name);
+    return this.#virtualStates.find((s) => s.name === name);
   }
 
   /**
@@ -116,7 +115,7 @@ export class Children extends Module {
     if (typeof target === 'number' || typeof target === 'string') {
       return this.#elements?.normalizeIndex?.(target, list.length, { newElement }) ?? 0;
     }
-    return list.findIndex(s => s.name === (/**@type {Selector}*/ (target)).name);
+    return list.findIndex((s) => s.name === /**@type {Selector}*/ (target).name);
   }
 
   /**
@@ -133,7 +132,7 @@ export class Children extends Module {
 
     // Auto-detect from selector target
     if (typeof target === 'object' && target !== null && 'name' in target) {
-      const inVirtual = this.#virtualStates.some(s => s.name === target.name);
+      const inVirtual = this.#virtualStates.some((s) => s.name === target.name);
       return inVirtual ? this.#virtualStates : this.#componentStates;
     }
 
@@ -148,7 +147,11 @@ export class Children extends Module {
    * @param {ModuleOptions} [options] - The options for the insertion.
    * @returns {Promise<StateModule | undefined>} The inserted state or undefined.
    */
-  async insert(state, position = 'LAST', { updateView = true, parentState, scope, placeholder, rootElement, view, localFirst, pipes, effects } = {}) {
+  async insert(
+    state,
+    position = 'LAST',
+    { updateView = true, parentState, scope, placeholder, rootElement, view, localFirst, pipes, effects } = {},
+  ) {
     if (state.name) {
       const existingChild = this.findChild(state.name);
       if (existingChild) {
@@ -159,13 +162,14 @@ export class Children extends Module {
     /**
      * @type {StateModule}
      */
-    const componentState = this.dependencies?.State && /**@type {StateModule} */ (state).setComponent === undefined
-      ? new this.dependencies.State(
-        state,
-        { parentState: parentState ?? this.options.parentState, scope, placeholder, rootElement, pipes, effects },
-        this.dependencies,
-      )
-      : state;
+    const componentState =
+      this.dependencies?.State && /**@type {StateModule} */ (state).setComponent === undefined
+        ? new this.dependencies.State(
+            state,
+            { parentState: parentState ?? this.options.parentState, scope, placeholder, rootElement, pipes, effects },
+            this.dependencies,
+          )
+        : state;
 
     const resolvedParentState = parentState ?? this.options.parentState;
     componentState.parent = resolvedParentState;
@@ -184,14 +188,24 @@ export class Children extends Module {
         try {
           const childView = view ?? placeholder?.dataset?.oloView ?? componentState.view;
 
-          const hasContentSlot = typeof componentState.content === 'object' && componentState.content !== null &&
-            Object.values(componentState.content).some(val => val === COMPONENT_CONTENT_SLOT_VALUE);
+          const hasContentSlot =
+            typeof componentState.content === 'object' &&
+            componentState.content !== null &&
+            Object.values(componentState.content).some((val) => val === COMPONENT_CONTENT_SLOT_VALUE);
 
           if (hasContentSlot && componentState.name && this.dependencies.componentBuilder?.buildFromContent) {
             component = await this.dependencies.componentBuilder.buildFromContent(
               componentState.name,
               componentState,
-              { parentState: resolvedParentState, placeholder, rootElement, view: childView, localFirst, pipes, effects },
+              {
+                parentState: resolvedParentState,
+                placeholder,
+                rootElement,
+                view: childView,
+                localFirst,
+                pipes,
+                effects,
+              },
               this.dependencies,
             );
           }
@@ -201,14 +215,22 @@ export class Children extends Module {
               componentState.component,
               childView,
               componentState,
-              { parentState: resolvedParentState, placeholder, rootElement, view: childView, localFirst, pipes, effects },
+              {
+                parentState: resolvedParentState,
+                placeholder,
+                rootElement,
+                view: childView,
+                localFirst,
+                pipes,
+                effects,
+              },
               this.dependencies,
             );
           }
 
           if (
-            !component?.rootElement
-            || !this.#elements?.insert?.(component.rootElement, resolvedParentState, position)
+            !component?.rootElement ||
+            !this.#elements?.insert?.(component.rootElement, resolvedParentState, position)
           ) {
             throw new Error(`Component "${String(componentState.name)}" could not be inserted.`);
           }

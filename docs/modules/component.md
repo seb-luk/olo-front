@@ -58,6 +58,23 @@ export class UserCard extends Component {
 }
 ```
 
+### Defaults for Every Instance: `static defaults`
+
+Components hydrated from pre-rendered markup are usually created without a state object (only the root element is known). Declare the state every instance needs as `static defaults` instead of overriding the constructor:
+
+```javascript
+export class Disclosure extends Component {
+  static defaults = {
+    properties: { open: false },
+    mode: ['closed', 'open'], // one mode set; starts on 'closed'
+  };
+}
+```
+
+`Component` deep-copies the defaults into each instance's state. Values from the constructor argument or the root element's data attributes take precedence. Never put `name` in defaults: names come from `data-olo-name` or are generated per instance.
+
+The initial mode is written to `data-olo-mode` as soon as the root element is bound, before `onInit()`, so there is no need to call `setMode` just to initialise it.
+
 ---
 
 ## 2. Built-in Instance Properties & Event Helpers

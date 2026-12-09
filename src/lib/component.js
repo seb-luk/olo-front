@@ -30,6 +30,34 @@ import { Module } from './module.js';
  */
 export class Component extends Module {
   /**
+   * Default state for instances of a component class: `properties`, `content` and `mode` (declare every
+   * mode the component uses). Merged into the constructor's `state` argument unless that is already a
+   * `State` module, so components hydrated from pre-rendered markup still get a `State`.
+   * Never put `name` here: names come from `data-olo-name` or are generated, which keeps `id()` unique.
+   *
+   * @example
+   * class Expander extends Component {
+   *   static defaults = { properties: { expanded: false }, mode: ['collapsed', 'expanded'] };
+   * }
+   * @type {import('./modules.d.ts').ComponentDefaults | undefined}
+   */
+  static defaults;
+
+  /**
+   * Merges class defaults under the given state; defined state values win. State modules pass through.
+   * @param {any} state
+   * @param {import('./modules.d.ts').ComponentDefaults | undefined} defaults
+   * @returns {any}
+   */
+  static #withDefaults(state, defaults) {
+    if (!defaults || state?.setComponent) {
+      return state;
+    }
+    const defined = Object.fromEntries(Object.entries(state ?? {}).filter(([, value]) => value !== undefined));
+    return { ...structuredClone(defaults), ...defined };
+  }
+
+  /**
    * Resolves when the component has been initialized and mounted.
    * @type {Promise<ComponentModule>}
    */
@@ -67,7 +95,7 @@ export class Component extends Module {
 
   /**
    * The asynchronous initialization of this component.
-  * @type {Promise<ComponentModule>}
+   * @type {Promise<ComponentModule>}
    */
   initialized;
 
@@ -158,7 +186,9 @@ export class Component extends Module {
     if (this.#rootElement) {
       this.#events?.stopAll?.();
       this.#router?.unLink?.();
-      this.state?.children?.states?.forEach((child) =>  this.state?.children?.remove?.(child));
+      this.state?.children?.states?.forEach((child) => {
+        this.state?.children?.remove?.(child);
+      });
     }
 
     this.#rootElement = value;
@@ -302,38 +332,42 @@ export class Component extends Module {
    * Shared between the constructor and setView to avoid duplication (2.9).
    * @param {HTMLElement} root - The root element to scan for placeholders.
    * @param {StateModule | undefined} parentState
-   * @param {ModuleDependencies} dependencies
    * @returns {Promise<ComponentModule | undefined>[]}
    */
-  #buildChildComponents(root, parentState, dependencies) {
+  #buildChildComponents(root, parentState) {
     const comps = this.#elements?.search?.([{ component: '' }], { scope: root }) ?? [];
+    /** @type {Promise<ComponentModule | undefined>[]} */
+    const builds = [];
 
-    return comps
-      .map((componentItem) => {
-        if (componentItem.dataset?.oloName === this.#name) {
-          return;
-        }
+    for (const componentItem of comps) {
+      if (componentItem.dataset?.oloName === this.#name) {
+        continue;
+      }
 
-        if (componentItem.dataset?.oloPlaceholder === PLACEHOLDER_STATIC) {
-          return this.dependencies.componentBuilder?.buildFromTemplate?.(
-            componentItem.dataset?.oloComponent ?? COMPONENT_NAME_FALLBACK,
-            componentItem.dataset?.oloView,
-            this.elements?.compileSelector?.(componentItem),
-            { ...this.options, parentState, placeholder: componentItem },
-            this.dependencies,
-          );
-        }
+      if (componentItem.dataset?.oloPlaceholder === PLACEHOLDER_STATIC) {
+        const build = this.dependencies.componentBuilder?.buildFromTemplate?.(
+          componentItem.dataset?.oloComponent ?? COMPONENT_NAME_FALLBACK,
+          componentItem.dataset?.oloView,
+          this.elements?.compileSelector?.(componentItem),
+          { ...this.options, parentState, placeholder: componentItem },
+          this.dependencies,
+        );
+        if (build !== undefined) builds.push(build);
+        continue;
+      }
 
-        if (componentItem.dataset?.oloPlaceholder !== PLACEHOLDER_DYNAMIC) {
-          return this.dependencies.componentBuilder?.buildFromContent?.(
-            componentItem.dataset.oloName ?? '',
-            this.elements?.compileSelector?.(componentItem),
-            {...this.options, parentState, rootElement: componentItem },
-            this.dependencies,
-          );
-        }
-      })
-      .filter(promise => promise !== undefined);
+      if (componentItem.dataset?.oloPlaceholder !== PLACEHOLDER_DYNAMIC) {
+        const build = this.dependencies.componentBuilder?.buildFromContent?.(
+          componentItem.dataset.oloName ?? '',
+          this.elements?.compileSelector?.(componentItem),
+          { ...this.options, parentState, rootElement: componentItem },
+          this.dependencies,
+        );
+        if (build !== undefined) builds.push(build);
+      }
+    }
+
+    return builds;
   }
 
   /**
@@ -350,11 +384,8 @@ export class Component extends Module {
       return existingView;
     }
 
-    const template = await this.dependencies.componentBuilder?.getView?.(
-      this.component,
-      view,
-      { localFirst },
-    ) ?? undefined;
+    const template =
+      (await this.dependencies.componentBuilder?.getView?.(this.component, view, { localFirst })) ?? undefined;
 
     return this.#elements?.compileView?.(selector, { template }) ?? undefined;
   }
@@ -365,11 +396,7 @@ export class Component extends Module {
    * @param {ComponentOptions} [options] - Configuration options for the component.
    * @param {ModuleDependencies} [dependencies] - Shared dependencies for the component.
    */
-  constructor(
-    state = {},
-    options = {},
-    dependencies = {},
-  ) {
+  constructor(state = {}, options = {}, dependencies = {}) {
     super({ properties: ['view'], ...options }, dependencies);
 
     this.ready = new Promise((resolve, reject) => {
@@ -384,12 +411,24 @@ export class Component extends Module {
     const { parentState, placeholder, rootElement } = options;
 
     // define component identifiers
-    const component = typeof state === 'string' ? { component: state } : state;
+    const component = Component.#withDefaults(
+      typeof state === 'string' ? { component: state } : state,
+      /** @type {typeof Component} */ (new.target).defaults,
+    );
 
-    this.#component = component.component ?? placeholder?.dataset?.oloComponent ?? rootElement?.dataset?.oloComponent ?? COMPONENT_NAME_FALLBACK;
-    this.#name = component.name || placeholder?.dataset?.oloName || rootElement?.dataset?.oloName || `${this.#component}_${Math.random().toString(36).slice(2)}`;
+    this.#component =
+      component.component ??
+      placeholder?.dataset?.oloComponent ??
+      rootElement?.dataset?.oloComponent ??
+      COMPONENT_NAME_FALLBACK;
+    this.#name =
+      component.name ||
+      placeholder?.dataset?.oloName ||
+      rootElement?.dataset?.oloName ||
+      `${this.#component}_${Math.random().toString(36).slice(2)}`;
 
-    const rawView = options.view ?? placeholder?.dataset?.oloView ?? rootElement?.dataset?.oloView ?? component.view ?? DEFAULT_VIEW;
+    const rawView =
+      options.view ?? placeholder?.dataset?.oloView ?? rootElement?.dataset?.oloView ?? component.view ?? DEFAULT_VIEW;
     this.#view = this.applyPipes('view', rawView);
 
     if (component.content || component.properties || component.mode || component.children || component.setComponent) {
@@ -400,18 +439,14 @@ export class Component extends Module {
         this.#state.component = this.#component;
         this.#state.view = this.#view;
       } else if (this.dependencies.State) {
-        this.#state = new this.dependencies.State(
-          /** @type {StateModule} */ (component),
-          {},
-          this.dependencies,
-        );
+        this.#state = new this.dependencies.State(/** @type {StateModule} */ (component), {}, this.dependencies);
       }
     }
 
     /**
      * @type {Promise<StateModule | undefined> | undefined}
      */
-    let statePromise
+    let statePromise;
 
     if (this.state && parentState && !parentState.children?.findChild?.(this.#name)) {
       parentState.setChildren?.();
@@ -422,11 +457,9 @@ export class Component extends Module {
         rootElement,
       });
 
-      statePromise?.then(
-        (state) => {
-          this.#state = state ?? this.#state;
-        }
-      );
+      statePromise?.then((state) => {
+        this.#state = state ?? this.#state;
+      });
     }
 
     if (this.state && rootElement) {
@@ -442,80 +475,89 @@ export class Component extends Module {
     /**
      * @type {Promise<HTMLElement | undefined> | undefined}
      */
-    let rootPromise
+    let rootPromise;
     if (!this.rootElement) {
       rootPromise = this.#getView(this.view, { localFirst: options.localFirst });
     }
 
-    this.initialized = Promise.all([rootPromise, statePromise])
-      .then(async (results) => {
-        if (this.#destroyed) {
-          return /** @type {ComponentModule} */ (/** @type {unknown} */ (this));
-        }
-
-        const promiseState = results[1]
-        if (this.state?.setComponent === undefined) {
-          this.#state = promiseState ?? this.#state;
-        }
-
-        this.#state?.setComponent?.(/** @type {ComponentModule} */ (/** @type {unknown} */ (this)));
-
-        const rootElem = results[0];
-
-        if (rootElem) {
-          if (placeholder) {
-            this.rootElement = this.#elements?.replace?.(placeholder, rootElem) ?? rootElem;
-          } else {
-            this.rootElement = rootElem;
-          }
-        }
-
-        if (this.state && this.rootElement) {
-          this.state.options = this.state.options ?? {};
-          this.state.options.scope = this.rootElement;
-          this.state.options.rootElement = this.rootElement;
-        }
-
-        if (this.state?.content) {
-          this.state?.setContent?.(this.elements?.extractContent?.(this, this.state.content, this.rootElement) ?? {}, { updateView: false });
-        }
-
-        const dataset = { ...placeholder?.dataset ?? {}, ...this.rootElement?.dataset ?? {} };
-
-        if (!this.#state && this.dependencies.State && Object.keys(dataset).some(key => key.includes('oloContent') || key.includes('oloProperties'))) {
-          this.#state = new this.dependencies.State(
-            { name: this.#name, component: this.#component, view: this.#view },
-            {},
-            this.dependencies,
-          );
-          this.#state.setComponent?.(/** @type {ComponentModule} */ (/** @type {unknown} */ (this)));
-        }
-
-        if (this.state?.content || Object.keys(dataset).some(key => key.includes('oloContent'))) {
-          this.state?.setContent?.({ dataset }, { forceUpdate: true });
-        }
-
-        if (this.state?.properties || Object.keys(dataset).some(key => key.includes('oloProperties'))) {
-          this.state?.setProperties?.({ dataset }, { forceUpdate: true });
-        }
-
-        if (this.rootElement) {
-          await Promise.all(this.#buildChildComponents(this.rootElement, this.state ?? parentState, dependencies));
-        }
-
-        await this.onInit();
-
-        if (placeholder || this.rootElement?.parentElement) {
-          this.mount();
-        }
-
+    this.initialized = Promise.all([rootPromise, statePromise]).then(async (results) => {
+      if (this.#destroyed) {
         return /** @type {ComponentModule} */ (/** @type {unknown} */ (this));
-      });
+      }
 
-    this.initialized
-      .catch((error) => {
-        this.#rejectReady?.(error);
-      });
+      const promiseState = results[1];
+      if (this.state?.setComponent === undefined) {
+        this.#state = promiseState ?? this.#state;
+      }
+
+      this.#state?.setComponent?.(/** @type {ComponentModule} */ (/** @type {unknown} */ (this)));
+
+      const rootElem = results[0];
+
+      if (rootElem) {
+        if (placeholder) {
+          this.rootElement = this.#elements?.replace?.(placeholder, rootElem) ?? rootElem;
+        } else {
+          this.rootElement = rootElem;
+        }
+      }
+
+      if (this.state && this.rootElement) {
+        this.state.options = this.state.options ?? {};
+        this.state.options.scope = this.rootElement;
+        this.state.options.rootElement = this.rootElement;
+      }
+
+      if (this.state?.content) {
+        this.state?.setContent?.(this.elements?.extractContent?.(this, this.state.content, this.rootElement) ?? {}, {
+          updateView: false,
+        });
+      }
+
+      const dataset = { ...(placeholder?.dataset ?? {}), ...(this.rootElement?.dataset ?? {}) };
+
+      if (
+        !this.#state &&
+        this.dependencies.State &&
+        Object.keys(dataset).some((key) => key.includes('oloContent') || key.includes('oloProperties'))
+      ) {
+        this.#state = new this.dependencies.State(
+          { name: this.#name, component: this.#component, view: this.#view },
+          {},
+          this.dependencies,
+        );
+        this.#state.setComponent?.(/** @type {ComponentModule} */ (/** @type {unknown} */ (this)));
+      }
+
+      if (this.state?.content || Object.keys(dataset).some((key) => key.includes('oloContent'))) {
+        this.state?.setContent?.({ dataset }, { forceUpdate: true });
+      }
+
+      if (this.state?.properties || Object.keys(dataset).some((key) => key.includes('oloProperties'))) {
+        this.state?.setProperties?.({ dataset }, { forceUpdate: true });
+      }
+
+      if (this.rootElement) {
+        await Promise.all(this.#buildChildComponents(this.rootElement, this.state ?? parentState));
+      }
+
+      // The state's modes were set before the root element was bound; write data-olo-mode now.
+      if (this.rootElement && this.state?.mode?.length) {
+        this.state.setMode?.(this.state.mode);
+      }
+
+      await this.onInit();
+
+      if (placeholder || this.rootElement?.parentElement) {
+        this.mount();
+      }
+
+      return /** @type {ComponentModule} */ (/** @type {unknown} */ (this));
+    });
+
+    this.initialized.catch((error) => {
+      this.#rejectReady?.(error);
+    });
   }
 
   /**
@@ -551,7 +593,7 @@ export class Component extends Module {
         this.state.view = pipedView;
       }
 
-      await Promise.all(this.#buildChildComponents(nextRoot, this.state, this.dependencies));
+      await Promise.all(this.#buildChildComponents(nextRoot, this.state));
 
       if (this.state?.content) {
         this.state.setContent?.(this.state.content, { forceUpdate: true });
@@ -607,16 +649,18 @@ export class Component extends Module {
 
     this.#mounted = true;
 
-    this.initialized.then(async () => {
-      if (this.#destroyed) {
-        return;
-      }
+    this.initialized
+      .then(async () => {
+        if (this.#destroyed) {
+          return;
+        }
 
-      await this.onReady();
-      this.#resolveReady?.(/** @type {ComponentModule} */ (/** @type {unknown} */ (this)));
-    }).catch((error) => {
-      this.#rejectReady?.(error);
-    });
+        await this.onReady();
+        this.#resolveReady?.(/** @type {ComponentModule} */ (/** @type {unknown} */ (this)));
+      })
+      .catch((error) => {
+        this.#rejectReady?.(error);
+      });
 
     return this.ready;
   }
@@ -654,42 +698,42 @@ export class Component extends Module {
    * Can be overridden by subclasses to perform initialization tasks.
    * @returns {void | Promise<void>}
    */
-  onReady() {};
+  onReady() {}
 
   /**
    * A lifecycle hook called after initial state and view setup.
    * @returns {void | Promise<void>}
    */
-  onInit() {};
+  onInit() {}
 
   /**
    * A lifecycle hook called after a component view has changed.
-   * @param {{ view: string, previousView: string, rootElement?: HTMLElement }} [context]
+   * @param {{ view: string, previousView: string, rootElement?: HTMLElement }} [_context]
    * @returns {void | Promise<void>}
    */
-  onViewChange(context) {};
+  onViewChange(_context) {}
 
   /**
    * A lifecycle hook called after a child component is added.
-   * @param {ComponentModule} [child] - The child component that was added.
+   * @param {ComponentModule} [_child] - The child component that was added.
    * @returns {void | Promise<void>}
    */
-  onAddChild(child) {};
+  onAddChild(_child) {}
 
   /**
    * A lifecycle hook called after a child component is removed.
-   * @param {ComponentModule} [child] - The child component that was removed.
+   * @param {ComponentModule} [_child] - The child component that was removed.
    * @returns {void}
    */
-  onRemoveChild(child) {};
+  onRemoveChild(_child) {}
 
   /**
    * A lifecycle hook for errors handled by the component user.
-   * @param {unknown} error
-   * @param {unknown} [context]
+   * @param {unknown} _error
+   * @param {unknown} [_context]
    * @returns {void | Promise<void>}
    */
-  onError(error, context) {};
+  onError(_error, _context) {}
 
   /**
    * A lifecycle hook that is called when the component is about to be destroyed.

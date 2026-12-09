@@ -1,5 +1,5 @@
-import { Events, OloEvent } from './events.js';
 import { describe, expect, it, vi } from 'vitest';
+import { Events, OloEvent } from './events.js';
 
 describe('OloEvent', () => {
   it('should create an OloEvent with action, value, and context', () => {
@@ -22,9 +22,9 @@ describe('Events', () => {
 
     const callback = vi.fn();
     // Providing a target that requires this.get() compilation (Selector)
-    const events = new Events({ 
-      scope, 
-      listeners: [{ target: { name: 'my-btn' }, event: 'click', callback }] 
+    const _events = new Events({
+      scope,
+      listeners: [{ target: { name: 'my-btn' }, event: 'click', callback }],
     });
 
     child.click();
@@ -64,9 +64,9 @@ describe('Events', () => {
 
     events.listen({ target: scope, event: 'click', callback: callback1 });
     events.listen({ target: scope, event: 'hover', callback: callback2 });
-    
+
     events.stopAll();
-    
+
     scope.click();
     scope.dispatchEvent(new Event('hover'));
     expect(callback1).not.toHaveBeenCalled();
@@ -80,7 +80,7 @@ describe('Events', () => {
 
     scope.addEventListener('oloEvent', callback);
     events.dispatch('my-action', 'my-val', { contextProp: true });
-    
+
     expect(callback).toHaveBeenCalled();
     const dispatchedEvent = callback.mock.calls[0][0];
     expect(dispatchedEvent.action).toBe('my-action');
@@ -118,5 +118,31 @@ describe('Events', () => {
     events.unlisten('click', callback);
     scope.click();
     expect(callback).toHaveBeenCalledTimes(1);
+  });
+
+  it('should warn and fall back to the scope when a named target matches nothing', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const scope = document.createElement('div');
+    const events = new Events({ scope });
+    const callback = vi.fn();
+
+    const target = events.listen('missingButton', 'click', callback);
+
+    expect(target).toBe(scope);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('No element matches event target "missingButton"'));
+    scope.click();
+    expect(callback).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
+  it('should not warn when a named target exists', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const scope = document.createElement('div');
+    scope.innerHTML = '<button data-olo-name="save"></button>';
+    const events = new Events({ scope });
+
+    expect(events.listen('save', 'click', () => {})).toBe(scope.firstElementChild);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 });

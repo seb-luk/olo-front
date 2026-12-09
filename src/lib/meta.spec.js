@@ -1,9 +1,9 @@
-import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Meta } from './meta.js';
 
 describe('Meta', () => {
   let meta;
-  
+
   beforeEach(() => {
     meta = new Meta();
     document.head.innerHTML = '';
@@ -30,9 +30,9 @@ describe('Meta', () => {
       description: 'New Desc',
       author: 'Tester',
       canonicalUrl: 'http://test.com',
-      language: 'en'
+      language: 'en',
     });
-    
+
     expect(document.head.querySelector('title').textContent).toBe('New Title');
     expect(document.head.querySelector('meta[name="description"]').getAttribute('content')).toBe('New Desc');
     expect(document.head.querySelector('link[rel="canonical"]').getAttribute('href')).toBe('http://test.com');
@@ -71,7 +71,7 @@ describe('Meta', () => {
     expect(extracted.type).toBe('article');
     expect(extracted.image).toBe('http://extract.com/og.jpg');
     expect(extracted.imageAlt).toBe('Extracted Alt');
-    
+
     // Empty extraction
     expect(meta.extractMetaData(null)).toEqual({});
   });
@@ -80,7 +80,7 @@ describe('Meta', () => {
     const div = document.createElement('div');
     div.innerHTML = '<meta name="root" content="true">';
     expect(meta.isRootPage(div)).toBe(true);
-    
+
     div.innerHTML = '';
     expect(meta.isRootPage(div)).toBe(false);
   });
@@ -93,7 +93,7 @@ describe('Meta', () => {
 
   it('should catch error in updateCurrentURL with external origin', () => {
     const assignSpy = vi.spyOn(window.location, 'assign').mockImplementation(() => {});
-    
+
     // Try to update with an external URL to trigger the origin check / catch
     meta.updateCurrentURL({ protocol: 'https:', hostname: 'external.com', pathname: '/' });
     expect(assignSpy).toHaveBeenCalled();

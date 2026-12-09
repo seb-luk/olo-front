@@ -75,8 +75,8 @@ export class OloEvent extends Event {
    * @param {string} [value] - The value associated with the event.
    * @param {StateProperties} [context] - The context or additional data for the event.
    */
-  constructor(action,value, context) {
-    super("oloEvent", { bubbles: true });
+  constructor(action, value, context) {
+    super('oloEvent', { bubbles: true });
     this.#action = action;
     this.#value = value;
     this.#context = context;
@@ -98,9 +98,9 @@ export class Events extends View {
   /**
    * Creates an instance of Events.
    * @param {EventsOptions} [options] - The options for configuring the events module, including scope and initial listeners.
-   * @param {ModuleDependencies} [dependencies] - The dependencies for the events module.
+   * @param {ModuleDependencies} [_dependencies] - Accepted for the common module signature; unused.
    */
-  constructor({ scope, listeners } = {}, dependencies = {}) {
+  constructor({ scope, listeners } = {}, _dependencies = {}) {
     super(scope);
 
     this.#abortController = new AbortController();
@@ -116,7 +116,9 @@ export class Events extends View {
           target: this.compileSelector(/** @type {any} */ (listener.target)),
         };
       })
-      .forEach((listener) => { this.listen(listener); });
+      .forEach((listener) => {
+        this.listen(listener);
+      });
   }
 
   /**
@@ -168,11 +170,14 @@ export class Events extends View {
     if (target && (target instanceof HTMLElement || target === window)) {
       return target;
     }
-    if (typeof target === 'string') {
-      return this.get(target) ?? this.scope;
-    }
-    if (target && typeof target === 'object') {
-      return this.get(target) ?? this.scope;
+    if (typeof target === 'string' || (target && typeof target === 'object')) {
+      const element = this.get(target);
+      if (element) {
+        return element;
+      }
+      console.warn(
+        `[olo-front] No element matches event target ${JSON.stringify(target)} in scope; listening on the scope element instead.`,
+      );
     }
     return this.scope;
   }
@@ -188,11 +193,10 @@ export class Events extends View {
   listen(configOrTarget, eventOrCallback, callback, options) {
     const eventConfig = this.#compileConfig(configOrTarget, eventOrCallback, callback, options);
 
-    eventConfig.target.addEventListener(
-      eventConfig.event,
-      eventConfig.callback,
-      { once: eventConfig.options?.once ?? false, signal: this.#abortController.signal },
-    );
+    eventConfig.target.addEventListener(eventConfig.event, eventConfig.callback, {
+      once: eventConfig.options?.once ?? false,
+      signal: this.#abortController.signal,
+    });
 
     return eventConfig.target;
   }

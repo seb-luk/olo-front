@@ -43,7 +43,7 @@ const convertPlaceholderData = (value) => {
   }
 
   return value;
-}
+};
 
 /**
  * A factory function that creates a pipe for processing datasets from HTML elements.
@@ -58,25 +58,25 @@ const datasetPipeFactory = (oloKey) => (data) => {
 
   const { dataset } = data;
 
-
-  const keys = Object.keys(dataset)
-    .filter(key => key.includes(oloKey));
+  const keys = Object.keys(dataset).filter((key) => key.includes(oloKey));
 
   if (keys.length === 0) {
     return {};
   }
 
-  return keys.reduce((acc, key) => {
-    const contentKey = key.replace(oloKey, '').toLowerCase();
+  return keys.reduce(
+    (acc, key) => {
+      const contentKey = key.replace(oloKey, '').toLowerCase();
 
-    if (dataset[key]) {
-      acc[contentKey] = convertPlaceholderData(dataset[key]);
-    }
+      if (dataset[key]) {
+        acc[contentKey] = convertPlaceholderData(dataset[key]);
+      }
 
-    return acc;
-  }, /**@type {{[key: string]: string | number | boolean}} */ ({}));
-}
-
+      return acc;
+    },
+    /**@type {{[key: string]: string | number | boolean}} */ ({}),
+  );
+};
 
 /**
  * A pipe that processes content data from an element's dataset.
@@ -91,7 +91,6 @@ export const ContentDatasetPipe = datasetPipeFactory('oloContent');
  * @type {Pipe<StateContent>}
  */
 export const PropertiesDatasetPipe = datasetPipeFactory('oloProperties');
-
 
 /**
  * An effect that updates the view with the current content.
@@ -108,17 +107,19 @@ export const ContentViewEffect = (data, options, dependencies) => {
     }
 
     if (dependencies?.Elements) {
-      const scope = currentModule?.componentInstance?.rootElement
-        ?? (options.scope instanceof HTMLElement ? options.scope : undefined)
-        ?? (options.selector && typeof document !== 'undefined' ? new dependencies.Elements(document.body).get?.(options.selector) : undefined);
+      const scope =
+        currentModule?.componentInstance?.rootElement ??
+        (options.scope instanceof HTMLElement ? options.scope : undefined) ??
+        (options.selector && typeof document !== 'undefined'
+          ? new dependencies.Elements(document.body).get?.(options.selector)
+          : undefined);
 
       if (scope instanceof HTMLElement) {
-        new (dependencies.Elements)(scope).update?.(/**@type {Selector} */ (options?.currentModule), data);
+        new dependencies.Elements(scope).update?.(/**@type {Selector} */ (options?.currentModule), data);
       }
     }
   }
-}
-
+};
 
 /**
  * Represents the state of a component, including its name, content, properties, and children.
@@ -154,7 +155,6 @@ export class State extends Module {
     }
   }
 
-
   /**
    * The component associated with the state. Can be a string identifier or a ComponentModule instance.
    * @type {string | ComponentModule | undefined}
@@ -166,9 +166,7 @@ export class State extends Module {
    * @returns {string | undefined} The component's string identifier.
    */
   get component() {
-    return typeof this.#component === 'string'
-      ? this.#component
-      : this.#component?.component;
+    return typeof this.#component === 'string' ? this.#component : this.#component?.component;
   }
 
   /**
@@ -216,7 +214,6 @@ export class State extends Module {
     this.setComponent(component);
   }
 
-
   /**
    * The mode module that manages different states or variations of the component.
    * @type {ModeModule | undefined}
@@ -245,11 +242,9 @@ export class State extends Module {
 
     if (!this.#mode && this.dependencies.Mode) {
       const modes = typeof pipedMode === 'string' ? { DEFAULT: [pipedMode] } : pipedMode;
-      this.#mode = new this.dependencies.Mode(modes, { selector: this }, this.dependencies);
-
+      this.#mode = new this.dependencies.Mode(modes, { selector: this, state: this }, this.dependencies);
     } else if (typeof pipedMode === 'string' || Array.isArray(pipedMode)) {
       this.#mode?.setCurrent?.(pipedMode);
-
     } else {
       this.#mode?.setModes?.(pipedMode.modes ?? /**@type {Object<string, string[]>} */ (pipedMode));
     }
@@ -288,21 +283,18 @@ export class State extends Module {
    * @type {(content?: StateContent) => StateContent}
    */
   #setContent = (/**@type {StateContent} */ content = {}) => {
-    if (typeof content === 'object'
-      && typeof this.#content === 'object') {
+    if (typeof content === 'object' && typeof this.#content === 'object') {
       this.#content = {
         ...this.#content,
         ...content,
       };
     }
 
-    if (typeof content !== 'object'
-      && typeof this.#content === typeof content) {
+    if (typeof content !== 'object' && typeof this.#content === typeof content) {
       this.#content = content;
     }
 
-    if (typeof this.#content === 'object'
-      && typeof content !== 'object') {
+    if (typeof this.#content === 'object' && typeof content !== 'object') {
       this.#content[COMPONENT_ROOT_ELEMENT_MARK] = content;
     }
 
@@ -320,7 +312,18 @@ export class State extends Module {
    * @returns {StateContent} The new content.
    */
   setContent(content = {}, { updateView = true, forceUpdate = false } = {}) {
-    const value = /**@type {StateContent} */ (this.executeSetter('content', /**@type {(content: StateContent | HTMLElement | { dataset?: Record<string, string | undefined> }) => StateContent} */ (this.#setContent), content, { updateView, forceUpdate }) ?? this.content ?? {});
+    const value = /**@type {StateContent} */ (
+      this.executeSetter(
+        'content',
+        /**@type {(content: StateContent | HTMLElement | { dataset?: Record<string, string | undefined> }) => StateContent} */ (
+          this.#setContent
+        ),
+        content,
+        { updateView, forceUpdate },
+      ) ??
+        this.content ??
+        {}
+    );
     return value;
   }
 
@@ -354,7 +357,7 @@ export class State extends Module {
    * @returns {StateProperties} The new properties.
    */
   #setProperties = (properties = {}) => {
-    this.#properties = { ...this.#properties ?? {}, ...properties }
+    this.#properties = { ...(this.#properties ?? {}), ...properties };
 
     return /**@type {StateProperties} */ (this.properties);
   };
@@ -369,7 +372,9 @@ export class State extends Module {
     if (properties instanceof HTMLElement) {
       return this.properties ?? {};
     }
-    const value = /**@type {StateProperties} */ (this.executeSetter('properties', this.#setProperties, properties, options) ?? this.properties ?? {});
+    const value = /**@type {StateProperties} */ (
+      this.executeSetter('properties', this.#setProperties, properties, options) ?? this.properties ?? {}
+    );
     return value;
   }
 
@@ -427,26 +432,26 @@ export class State extends Module {
    */
   setChildren(states = [], options) {
     if (this.#children === undefined) {
-      const children = Array.isArray(states) ? states : /**@type {StateModule[]} */ ((states).states ?? states);
+      const children = Array.isArray(states) ? states : /**@type {StateModule[]} */ (states.states ?? states);
       const State = this.dependencies.State;
 
-      this.#children = this.dependencies.Children && State ? new this.dependencies.Children(
-        Array.isArray(children) ? children.map(state => new State(
-          state,
-          { ...this.options, ...options, parentState: this },
-          this.dependencies,
-        )) : children,
-        { ...this.options, ...options, parentState: this,  },
-        this.dependencies,
-      ) : /** @type {ChildrenModule} */ ({ states: children });
-
+      this.#children =
+        this.dependencies.Children && State
+          ? new this.dependencies.Children(
+              Array.isArray(children)
+                ? children.map(
+                    (state) => new State(state, { ...this.options, ...options, parentState: this }, this.dependencies),
+                  )
+                : children,
+              { ...this.options, ...options, parentState: this },
+              this.dependencies,
+            )
+          : /** @type {ChildrenModule} */ ({ states: children });
     } else {
-      const children = Array.isArray(states) ? states : states.states ?? [];
-      children.forEach(
-        (state) => {
-          this.#children?.insert?.(state, undefined, { ...this.options, ...options, parentState: this });
-        }
-      );
+      const children = Array.isArray(states) ? states : (states.states ?? []);
+      children.forEach((state) => {
+        this.#children?.insert?.(state, undefined, { ...this.options, ...options, parentState: this });
+      });
     }
 
     return /**@type {ChildrenModule} */ (this.children);
@@ -466,11 +471,7 @@ export class State extends Module {
    * @param {StateOptions} [options] - Options for the state module.
    * @param {ModuleDependencies} [dependencies] - Dependencies for the state module, such as other modules.
    */
-  constructor(
-    state = {},
-    options = {},
-    dependencies = {},
-  ) {
+  constructor(state = {}, options = {}, dependencies = {}) {
     const { pipes: optionPipes, effects: optionEffects, ...restOptions } = options;
 
     const builtPipes = {
@@ -485,13 +486,16 @@ export class State extends Module {
       mode: [...(state?.effects?.mode ?? []), ...(optionEffects?.mode ?? [])],
     };
 
-    super({
-      properties: ['mode', 'content', 'properties'],
-      ...restOptions,
-      selector: state,
-      pipes: builtPipes,
-      effects: builtEffects,
-    }, dependencies);
+    super(
+      {
+        properties: ['mode', 'content', 'properties'],
+        ...restOptions,
+        selector: state,
+        pipes: builtPipes,
+        effects: builtEffects,
+      },
+      dependencies,
+    );
 
     this.#mode?.setModes?.(options.modes);
 
@@ -529,7 +533,7 @@ export class State extends Module {
    * @param {'bi' | 'down' | 'up'} [options.direction] - The direction to search: 'up', 'down', or 'bi' (bidirectional).
    * @returns {StateModule | undefined} The found state module or undefined if not found.
    */
-  getState(name, { direction = 'bi'} = {}) {
+  getState(name, { direction = 'bi' } = {}) {
     if (this.name === name) {
       return this;
     }
