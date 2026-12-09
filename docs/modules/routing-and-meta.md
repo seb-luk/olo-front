@@ -46,6 +46,15 @@ Any element with `data-olo-route` inside the router's scope is automatically int
 <a href="/users/42" data-olo-route="/users/42">View User 42</a>
 ```
 
+To mark a link as the current *section* for a group of pages, add `data-olo-route-match` with one or more space-separated [`URLPattern`](https://developer.mozilla.org/docs/Web/API/URL_Pattern_API) pathname patterns, the same syntax as route definitions. When the active pathname matches a pattern (and isn't an exact match for the link), the link gets `aria-current="true"`:
+
+```html
+<!-- aria-current="page" on "/", aria-current="true" on "/cases/anything.html" and "/work/<slug>" -->
+<a href="/" data-olo-route="/" data-olo-route-match="/cases/* /work/:slug">Cases</a>
+```
+
+Without a native or injected `URLPattern` (`dependencies.polyfills.URLPattern`), only literal paths and a trailing `*` wildcard (prefix match) are supported.
+
 ### Programmatic Navigation & Route Subscriptions
 You can navigate imperatively with `router.navigate()` and react to deduplicated route changes with `router.onChange()` (automatically cleaned up on `router.unLink()`):
 

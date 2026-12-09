@@ -362,6 +362,86 @@ describe('Router', () => {
       router.unLink();
     });
 
+    it('should set aria-current="true" on links whose data-olo-route-match URLPattern matches the active pathname', () => {
+      document.body.innerHTML = `
+        <nav>
+          <a href="/" data-olo-route="/" data-olo-route-match="/cases/* /work/:slug">Cases</a>
+          <a href="/about" data-olo-route="/about">About</a>
+        </nav>
+      `;
+      const nav = document.querySelector('nav');
+      const casesLink = document.querySelector('a[href="/"]');
+      const aboutLink = document.querySelector('a[href="/about"]');
+
+      window.history.replaceState(null, '', '/');
+      const router = new Router(
+        {
+          scope: nav,
+          routes: [
+            { pattern: '/', name: 'home' },
+            { pattern: '/about', name: 'about' },
+            { pattern: '/cases/audi', name: 'cases/audi' },
+            { pattern: '/work/:slug', name: 'work' },
+            { pattern: '/cases-archive', name: 'cases-archive' },
+          ],
+        },
+        { Meta, Events, State },
+      );
+
+      expect(casesLink.getAttribute('aria-current')).toBe('page');
+
+      router.navigate('/cases/audi');
+      expect(casesLink.getAttribute('aria-current')).toBe('true');
+      expect(aboutLink.getAttribute('aria-current')).toBeNull();
+
+      router.navigate('/work/nestle');
+      expect(casesLink.getAttribute('aria-current')).toBe('true');
+
+      // Segment-aware: "/cases-archive" must not match "/cases/*"
+      router.navigate('/cases-archive');
+      expect(casesLink.getAttribute('aria-current')).toBeNull();
+
+      router.navigate('/about');
+      expect(casesLink.getAttribute('aria-current')).toBeNull();
+      expect(aboutLink.getAttribute('aria-current')).toBe('page');
+
+      router.unLink();
+    });
+
+    it('should fall back to trailing-wildcard prefix matching for data-olo-route-match without URLPattern', () => {
+      document.body.innerHTML = `
+        <nav>
+          <a href="/" data-olo-route="/" data-olo-route-match="/cases/*">Cases</a>
+        </nav>
+      `;
+      const nav = document.querySelector('nav');
+      const casesLink = document.querySelector('a[href="/"]');
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      class UnsupportedURLPattern {
+        constructor() {
+          throw new Error('unsupported');
+        }
+      }
+
+      window.history.replaceState(null, '', '/cases/audi');
+      const router = new Router(
+        {
+          scope: nav,
+          routes: [
+            { pattern: '/', name: 'home' },
+            { pattern: '/cases/audi', name: 'cases/audi' },
+          ],
+        },
+        { Meta, Events, State, polyfills: { URLPattern: UnsupportedURLPattern } },
+      );
+
+      expect(casesLink.getAttribute('aria-current')).toBe('true');
+
+      router.unLink();
+      errorSpy.mockRestore();
+    });
+
     it('should notify onChange subscribers with (next, prev), deduplicate unchanged routes, and clean up on unLink', () => {
       window.history.replaceState(null, '', '/');
       const router = new Router(

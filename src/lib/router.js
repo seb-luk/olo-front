@@ -532,7 +532,9 @@ export class Router extends Module {
   }
 
   /**
-   * Synchronizes `aria-current="page"` on all managed `[data-olo-route]` links within scope.
+   * Synchronizes `aria-current` on all managed `[data-olo-route]` links within scope:
+   * `"page"` for an exact match, `"true"` when the active pathname matches one of
+   * the link's `data-olo-route-match` URLPattern pathnames (section match).
    * @param {string} [pathname]
    * @returns {void}
    */
@@ -562,6 +564,8 @@ export class Router extends Module {
 
         if (this.#normalizePathname(parsed.pathname) === activePathname) {
           link.setAttribute('aria-current', 'page');
+        } else if (this.#matchesSection(link.dataset?.oloRouteMatch, activePathname)) {
+          link.setAttribute('aria-current', 'true');
         } else {
           link.removeAttribute('aria-current');
         }
@@ -569,6 +573,71 @@ export class Router extends Module {
         link.removeAttribute('aria-current');
       }
     });
+  }
+
+  /**
+   * Compiled `data-olo-route-match` patterns, cached by their source string.
+   * @type {Map<string, URLPatternInstance | null>}
+   */
+  #sectionPatterns = new Map();
+
+  /**
+   * Checks whether `pathname` matches any of the space-separated URLPattern pathname
+   * patterns declared in a link's `data-olo-route-match` attribute (e.g. `"/cases/*"`).
+   * Without a `URLPattern` implementation, only literal paths and a trailing `*` wildcard are supported.
+   * @param {string | undefined} patterns
+   * @param {string} pathname - Normalized active pathname.
+   * @returns {boolean}
+   */
+  #matchesSection(patterns, pathname) {
+    if (!patterns) {
+      return false;
+    }
+    return patterns
+      .split(/\s+/)
+      .filter(Boolean)
+      .some((pattern) => {
+        const instance = this.#getSectionPattern(pattern);
+        if (!instance) {
+          return pattern.endsWith('*')
+            ? pathname.startsWith(pattern.slice(0, -1))
+            : pathname === this.#normalizePathname(pattern);
+        }
+        try {
+          return instance.exec({ pathname }) !== null;
+        } catch {
+          return false;
+        }
+      });
+  }
+
+  /**
+   * Compiles (and caches) a `data-olo-route-match` pattern with the router's `URLPattern` implementation.
+   * @param {string} pattern
+   * @returns {URLPatternInstance | null} `null` when `URLPattern` is unavailable or the pattern is invalid.
+   */
+  #getSectionPattern(pattern) {
+    const cached = this.#sectionPatterns.get(pattern);
+    if (cached !== undefined) {
+      return cached;
+    }
+
+    /** @type {URLPatternConstructor | undefined} */
+    const URLPatternCtor =
+      this.dependencies?.polyfills?.URLPattern ?? (typeof URLPattern !== 'undefined' ? URLPattern : undefined);
+
+    /** @type {URLPatternInstance | null} */
+    let instance = null;
+    if (URLPatternCtor) {
+      try {
+        instance = new URLPatternCtor({ pathname: pattern });
+      } catch (err) {
+        console.error('Failed to create URLPattern for data-olo-route-match:', pattern, err);
+      }
+    }
+
+    this.#sectionPatterns.set(pattern, instance);
+    return instance;
   }
 
   /**
