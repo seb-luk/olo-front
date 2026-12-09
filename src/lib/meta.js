@@ -48,6 +48,7 @@ export class Meta {
     author: ['meta author'],
     rating: ['meta rating'],
     image: ['meta og:image', 'meta twitter:image'],
+    imageAlt: ['meta og:image:alt', 'meta twitter:image:alt'],
     twitterHandle: ['meta twitter:site'],
     canonicalUrl: ['link canonical', 'meta og:url'],
     language: ['meta content-language'],
@@ -58,8 +59,8 @@ export class Meta {
    * @returns {URLSegments} An object containing the current URL segments.
    */
   getCurrentURL() {
-    const { pathname, hostname, search, protocol, port } = window.location;
-    return { pathname, hostname, search, protocol, port };
+    const { pathname, hostname, search, hash, protocol, port } = window.location;
+    return { pathname, hostname, search, hash, protocol, port };
   }
 
   /**
@@ -75,7 +76,7 @@ export class Meta {
       return `${resolved.protocol}//${resolved.hostname}${resolved.port ? `:${resolved.port}` : ''}`;
     }
     if (key === 'href') {
-      return `${resolved.protocol}//${resolved.hostname}${resolved.port ? `:${resolved.port}` : ''}${resolved.pathname ?? ''}${resolved.search ?? ''}`;
+      return `${resolved.protocol}//${resolved.hostname}${resolved.port ? `:${resolved.port}` : ''}${resolved.pathname ?? ''}${resolved.search ?? ''}${resolved.hash ?? ''}`;
     }
 
     return resolved[key];
@@ -96,10 +97,69 @@ export class Meta {
           window.location.assign(href);
           return;
         }
+        this.saveScrollPosition();
         history.pushState(null, '', targetURL.pathname + targetURL.search + targetURL.hash);
       } catch (err) {
         console.error('Failed to update URL history:', err);
       }
+    }
+  }
+
+  /**
+   * History state key under which the scroll position of an entry is stored.
+   * @type {string}
+   */
+  static #SCROLL_KEY = 'oloScrollY';
+
+  /**
+   * Returns the current vertical scroll position of the window.
+   * @returns {number}
+   */
+  getScrollPosition() {
+    return typeof window !== 'undefined' ? window.scrollY : 0;
+  }
+
+  /**
+   * Scrolls the window instantly to the given vertical position, ignoring CSS `scroll-behavior`.
+   * @param {number} top - Vertical position in pixels.
+   * @returns {void}
+   */
+  scrollToPosition(top) {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    window.scrollTo({ top, left: 0, behavior: 'instant' });
+  }
+
+  /**
+   * Stores the current scroll position in the current history entry's state, keeping other state keys.
+   * @returns {void}
+   */
+  saveScrollPosition() {
+    if (typeof history === 'undefined') {
+      return;
+    }
+    const current = history.state && typeof history.state === 'object' ? history.state : {};
+    history.replaceState({ ...current, [Meta.#SCROLL_KEY]: this.getScrollPosition() }, '');
+  }
+
+  /**
+   * Reads the scroll position stored in the current history entry's state.
+   * @returns {number | undefined}
+   */
+  getSavedScrollPosition() {
+    const value = typeof history !== 'undefined' ? history.state?.[Meta.#SCROLL_KEY] : undefined;
+    return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+  }
+
+  /**
+   * Sets `history.scrollRestoration` for the current history entry.
+   * @param {'auto' | 'manual'} mode
+   * @returns {void}
+   */
+  setScrollRestoration(mode) {
+    if (typeof history !== 'undefined' && 'scrollRestoration' in history) {
+      history.scrollRestoration = mode;
     }
   }
 

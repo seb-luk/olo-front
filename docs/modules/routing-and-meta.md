@@ -95,6 +95,31 @@ createApp({
 });
 ```
 
+### Scroll Position after Navigation
+`RouterOutlet` manages the scroll position after every client-side navigation. The outlet decides between scrolling to the top and keeping the position; links decide only whether to land on an anchor.
+
+**Outlet:** set `scroll` (`data-olo-properties-scroll`) to match what the outlet holds:
+
+| Value | Use when | Behaviour |
+|---|---|---|
+| `top` (default) | the outlet holds most of the page | Scrolls instantly to the top. |
+| `none` | the outlet holds only a piece of the page | Keeps the current scroll position. |
+
+```html
+<main data-olo-component="router-outlet" data-olo-name="pageSlot">…</main>
+<section data-olo-component="router-outlet" data-olo-name="detail" data-olo-properties-scroll="none">…</section>
+```
+
+**Links:** a URL with a hash scrolls to the element with that `id` and moves focus to it (adding `tabindex="-1"`), whatever the outlet's setting. Put the hash in both `href` and `data-olo-route`, so it works without JavaScript too:
+
+```html
+<a href="/about#team" data-olo-route="/about#team">Our team</a>
+```
+
+If no element matches the hash, the outlet scrolls to the top, as the browser does. That makes `#top` a portable "scroll to top" link even inside a `none` outlet, as long as no element has `id="top"`. The same rules apply to `router.navigate('/about#team')`.
+
+**Back/forward** always restores the position the visitor left the page at: `Meta` stores it in the history entry before each `pushState`, and the outlet sets `history.scrollRestoration = 'manual'` while it is mounted. When focus moves to an anchor target, `focusSelector` is skipped; otherwise focus moves with `preventScroll` so it never fights the scroll position. Give anchor targets a `scroll-margin-block-start` if they would otherwise sit flush against the viewport edge.
+
 ---
 
 ## 3. Dynamic Head Management with `Meta`

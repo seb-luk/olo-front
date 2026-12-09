@@ -5,8 +5,8 @@
 
 // @ts-check
 
-import { Module } from './module.js';
 import { ROUTER_STATE_NAME } from './constants.js';
+import { Module } from './module.js';
 
 /**
  * @import {
@@ -245,7 +245,14 @@ export class Router extends Module {
       target: window,
       event: 'popstate',
       callback: () => {
-        this.setState(this.meta?.getCurrentURL?.() ?? {}, { updateView: false });
+        this.setState(
+          {
+            ...(this.meta?.getCurrentURL?.() ?? {}),
+            scroll: 'restore',
+            scrollY: this.meta?.getSavedScrollPosition?.(),
+          },
+          { updateView: false },
+        );
       },
     });
 
@@ -277,7 +284,7 @@ export class Router extends Module {
    * @returns {URLSegments} The updated router state properties.
    */
   navigate(url, options) {
-    return this.setState(this.#parseURL(url), options);
+    return this.setState({ ...this.#parseURL(url), scroll: undefined, scrollY: undefined }, options);
   }
 
   /**
@@ -304,8 +311,8 @@ export class Router extends Module {
         return;
       }
 
-      const nextKey = `${next.route ?? ''}|${this.#normalizePathname(next.pathname ?? '/')}|${next.search ?? ''}`;
-      const prevKey = `${previous?.route ?? ''}|${this.#normalizePathname(previous?.pathname ?? '/')}|${previous?.search ?? ''}`;
+      const nextKey = `${next.route ?? ''}|${this.#normalizePathname(next.pathname ?? '/')}|${next.search ?? ''}|${next.hash ?? ''}`;
+      const prevKey = `${previous?.route ?? ''}|${this.#normalizePathname(previous?.pathname ?? '/')}|${previous?.search ?? ''}|${previous?.hash ?? ''}`;
       if (nextKey === prevKey) {
         return;
       }
@@ -398,8 +405,7 @@ export class Router extends Module {
     const origin =
       this.meta?.getURLSegment?.('origin') ??
       (typeof window !== 'undefined' && window.location?.origin ? window.location.origin : 'http://localhost');
-    const href =
-      this.meta?.getURLSegment?.('href', { ...urlSegments, pathname }) ?? `${origin}${pathname}`;
+    const href = this.meta?.getURLSegment?.('href', { ...urlSegments, pathname }) ?? `${origin}${pathname}`;
 
     for (const entry of this.#routes) {
       const { route, patternInstance } = entry;
@@ -465,8 +471,8 @@ export class Router extends Module {
 
     if (typeof url === 'string') {
       try {
-        const { pathname, hostname, search, protocol, port } = new URL(url, this.meta?.getURLSegment?.('origin'));
-        segments = { pathname, hostname, search, protocol, port };
+        const { pathname, hostname, search, hash, protocol, port } = new URL(url, this.meta?.getURLSegment?.('origin'));
+        segments = { pathname, hostname, search, hash, protocol, port };
       } catch (error) {
         console.error('Tried to parse invalid URL: ', url, error);
         return this.stateProperties ?? {};
@@ -522,7 +528,11 @@ export class Router extends Module {
                 return;
               }
 
-              this.setState(this.#parseURL(route));
+              this.setState({
+                ...this.#parseURL(route),
+                scroll: undefined,
+                scrollY: undefined,
+              });
               event.preventDefault();
             }
           },

@@ -307,10 +307,7 @@ describe('Router', () => {
     });
 
     it('should normalize trailing slashes by default and respect strictTrailingSlash', () => {
-      const relaxedRouter = new Router(
-        { routes: [{ pattern: '/about', name: 'about' }] },
-        { Meta, Events, State },
-      );
+      const relaxedRouter = new Router({ routes: [{ pattern: '/about', name: 'about' }] }, { Meta, Events, State });
 
       expect(relaxedRouter.match('/about')?.route.name).toBe('about');
       expect(relaxedRouter.match('/about/')?.route.name).toBe('about');
@@ -485,6 +482,86 @@ describe('Router', () => {
       router.unLink();
       router.navigate('/about');
       expect(spy2).not.toHaveBeenCalled();
+    });
+  });
+  describe('Scroll intent', () => {
+    /** @param {string} html */
+    const setup = (html) => {
+      window.history.replaceState(null, '', '/');
+      const scope = document.createElement('div');
+      scope.innerHTML = html;
+      document.body.appendChild(scope);
+      const router = new Router({ routes: ['/', '/about'] }, { Meta, Events, State, View, Elements });
+      router.scope = scope;
+      return { router, scope };
+    };
+
+    afterEach(() => {
+      window.history.replaceState(null, '', '/');
+    });
+
+    it('keeps the URL hash of clicked links in state and the address bar', () => {
+      const { router, scope } = setup(`
+        <a id="plain" data-olo-route="/about">About</a>
+        <a id="anchor" data-olo-route="/about#team">Team</a>
+      `);
+
+      /** @param {string} id */
+      const click = (id) => /** @type {HTMLElement} */ (scope.querySelector(`#${id}`)).click();
+
+      click('plain');
+      expect(router.stateProperties.route).toBe('/about');
+      expect(router.stateProperties.hash).toBe('');
+      expect(router.stateProperties.scroll).toBeUndefined();
+
+      click('anchor');
+      expect(router.stateProperties.hash).toBe('#team');
+      expect(window.location.hash).toBe('#team');
+
+      router.unLink();
+    });
+
+    it('clears a previous restore intent on link clicks and navigate()', () => {
+      const { router, scope } = setup('<a id="plain" data-olo-route="/about">About</a>');
+
+      window.history.replaceState({ oloScrollY: 300 }, '', '/');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      expect(router.stateProperties.scroll).toBe('restore');
+
+      /** @type {HTMLElement} */ (scope.querySelector('#plain')).click();
+      expect(router.stateProperties.scroll).toBeUndefined();
+      expect(router.stateProperties.scrollY).toBeUndefined();
+
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      router.navigate('/about#team');
+      expect(router.stateProperties.hash).toBe('#team');
+      expect(router.stateProperties.scroll).toBeUndefined();
+
+      router.unLink();
+    });
+
+    it('marks back/forward navigations as restore with the saved scroll position', () => {
+      const { router } = setup('');
+      window.history.replaceState({ oloScrollY: 300 }, '', '/about');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+
+      expect(router.stateProperties.pathname).toBe('/about');
+      expect(router.stateProperties.scroll).toBe('restore');
+      expect(router.stateProperties.scrollY).toBe(300);
+      router.unLink();
+    });
+
+    it('notifies onChange when only the hash changes', () => {
+      const { router } = setup('');
+      const callback = vi.fn();
+      router.onChange(callback);
+
+      router.navigate('/about');
+      router.navigate('/about#team');
+      router.navigate('/about#team');
+
+      expect(callback).toHaveBeenCalledTimes(2);
+      router.unLink();
     });
   });
 });

@@ -1006,7 +1006,15 @@ export interface ModeModule extends Module {
 // ============================================================================
 
 /** Standard URL segment keys recognized by the router and meta modules. */
-export type URLSegmentKey = 'pathname' | 'hostname' | 'search' | 'protocol' | 'port';
+export type URLSegmentKey = 'pathname' | 'hostname' | 'search' | 'hash' | 'protocol' | 'port';
+
+/**
+ * How a `RouterOutlet` scrolls after a navigation to a URL without a hash
+ * (URLs with a hash always scroll to and focus their anchor):
+ * - `'top'`: scroll to the top (the outlet holds most of the page).
+ * - `'none'`: keep the current scroll position (the outlet holds only a piece of the page).
+ */
+export type RouteScroll = 'top' | 'none';
 
 /**
  * Standardized URL segments object representing the current route and location state.
@@ -1020,6 +1028,13 @@ export type URLSegments = {
   matchedRoute?: RouteDefinition;
   /** Route name, component, or pattern string. */
   route?: string;
+  /**
+   * `'restore'` marks a back/forward traversal whose saved position is in `scrollY`.
+   * Unset for link clicks and `navigate()`, where `RouterOutlet` decides how to scroll.
+   */
+  scroll?: 'restore';
+  /** Saved vertical scroll position to restore on back/forward traversal. */
+  scrollY?: number;
 };
 
 /**
@@ -1142,6 +1157,11 @@ export interface RouterOutletOptions extends ComponentOptions {
    * Component name to instantiate for loaded route fragments. Defaults to `'page'`.
    */
   pageComponent?: string;
+  /**
+   * Scroll behaviour after navigating to a URL without a hash. Defaults to `'top'`;
+   * URLs with a hash always scroll to their anchor, and back/forward always restores the saved position.
+   */
+  scroll?: RouteScroll;
 }
 
 /**
@@ -1210,6 +1230,34 @@ export interface MetaModule {
    * @param url - New URL segments.
    */
   updateCurrentURL?: (url: URLSegments) => void;
+
+  /**
+   * Returns the current vertical scroll position of the window.
+   */
+  getScrollPosition?: () => number;
+
+  /**
+   * Scrolls the window instantly to the given vertical position (ignores CSS `scroll-behavior`).
+   * @param top - Vertical position in pixels.
+   */
+  scrollToPosition?: (top: number) => void;
+
+  /**
+   * Stores the current scroll position in the current history entry's state.
+   */
+  saveScrollPosition?: () => void;
+
+  /**
+   * Reads the scroll position stored in the current history entry's state.
+   * @returns The saved position, or undefined if none was stored.
+   */
+  getSavedScrollPosition?: () => number | undefined;
+
+  /**
+   * Sets `history.scrollRestoration` for the current history entry.
+   * @param mode - `'manual'` when the app restores positions itself, `'auto'` to hand back to the browser.
+   */
+  setScrollRestoration?: (mode: 'auto' | 'manual') => void;
 
   /**
    * Appends meta, link, or script elements to the document head.

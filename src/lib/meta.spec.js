@@ -42,6 +42,11 @@ describe('Meta', () => {
     meta.updateMetaData({ title: 'Another Title' });
     expect(document.head.querySelector('title').textContent).toBe('Another Title');
 
+    // Image alt text is mirrored to OpenGraph and Twitter tags
+    meta.updateMetaData({ imageAlt: 'Alt text' });
+    expect(document.head.querySelector('meta[property="og:image:alt"]').getAttribute('content')).toBe('Alt text');
+    expect(document.head.querySelector('meta[name="twitter:image:alt"]').getAttribute('content')).toBe('Alt text');
+
     // Remove tags
     meta.updateMetaData({ description: undefined });
     expect(document.head.querySelector('meta[name="description"]')).toBeNull();
@@ -54,14 +59,18 @@ describe('Meta', () => {
       <meta name="description" content="Extracted Desc">
       <link rel="canonical" href="http://extract.com">
       <meta property="og:type" content="article">
+      <meta property="og:image" content="http://extract.com/og.jpg">
+      <meta property="og:image:alt" content="Extracted Alt">
       <meta name="unknown" content="skip">
     `;
-    
+
     const extracted = meta.extractMetaData(div);
     expect(extracted.title).toBe('Extracted Title');
     expect(extracted.description).toBe('Extracted Desc');
     expect(extracted.canonicalUrl).toBe('http://extract.com');
     expect(extracted.type).toBe('article');
+    expect(extracted.image).toBe('http://extract.com/og.jpg');
+    expect(extracted.imageAlt).toBe('Extracted Alt');
     
     // Empty extraction
     expect(meta.extractMetaData(null)).toEqual({});
@@ -88,5 +97,44 @@ describe('Meta', () => {
     // Try to update with an external URL to trigger the origin check / catch
     meta.updateCurrentURL({ protocol: 'https:', hostname: 'external.com', pathname: '/' });
     expect(assignSpy).toHaveBeenCalled();
+  });
+
+  it('keeps the URL hash in current URL segments, href and pushed history entries', () => {
+    window.history.replaceState(null, '', '/start');
+    meta.updateCurrentURL({ pathname: '/about', hash: '#team' });
+
+    expect(window.location.pathname).toBe('/about');
+    expect(window.location.hash).toBe('#team');
+    expect(meta.getCurrentURL().hash).toBe('#team');
+    expect(meta.getURLSegment('href')).toMatch(/\/about#team$/);
+
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('saves the scroll position on the current entry before pushing a new one', () => {
+    window.history.replaceState({ other: 1 }, '', '/start');
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(420);
+
+    meta.updateCurrentURL({ pathname: '/next' });
+    expect(meta.getSavedScrollPosition()).toBeUndefined();
+
+    window.history.back();
+    return vi.waitFor(() => {
+      expect(window.location.pathname).toBe('/start');
+      expect(window.history.state).toEqual({ other: 1, oloScrollY: 420 });
+      expect(meta.getSavedScrollPosition()).toBe(420);
+      window.history.replaceState(null, '', '/');
+    });
+  });
+
+  it('scrolls instantly to a position and sets scroll restoration', () => {
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    meta.scrollToPosition(120);
+    expect(scrollToSpy).toHaveBeenCalledWith({ top: 120, left: 0, behavior: 'instant' });
+
+    meta.setScrollRestoration('manual');
+    expect(window.history.scrollRestoration).toBe('manual');
+    meta.setScrollRestoration('auto');
+    expect(window.history.scrollRestoration).toBe('auto');
   });
 });
