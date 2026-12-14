@@ -13,7 +13,11 @@
     "dom"
   ],
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./src/index.js",
+    "./dist/index.js",
+    "./dist/index.umd.cjs"
+  ],
   "files": [
     "dist",
     "README.md"
