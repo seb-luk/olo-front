@@ -14,6 +14,7 @@ describe('createApp', () => {
     let mounted = false;
 
     class DemoShell extends Component {
+      /** @override */
       onReady() {
         mounted = true;
       }

@@ -39,7 +39,7 @@ describe('State', () => {
     const state = new State({ name: 'initial' });
     const compInstance = { component: 'my-comp', rootElement: document.createElement('div') };
 
-    state.setComponent(compInstance);
+    state.setComponent(/** @type {any} */ (compInstance));
     expect(state.componentInstance).toBe(compInstance);
     expect(state.component).toBe('my-comp');
   });
@@ -87,24 +87,27 @@ describe('State', () => {
 
   it('should traverse up and down using getState', () => {
     class MockChildren {
+      /** @param {any[]} states */
       constructor(states) {
         this.states = states;
       }
+      /** @param {any} s */
       insert(s) {
         this.states.push(s);
       }
     }
+    /** @type {any} */
     const dependencies = { Children: MockChildren, State };
     const rootState = new State({ name: 'root' }, {}, dependencies);
     const childState = new State({ name: 'child' }, { parentState: rootState }, dependencies);
 
     rootState.setChildren([childState]);
 
-    expect(rootState.getState('root').name).toBe('root');
-    expect(rootState.getState('child').name).toBe('child');
+    expect(rootState.getState('root')?.name).toBe('root');
+    expect(rootState.getState('child')?.name).toBe('child');
 
-    expect(childState.getState('root', { direction: 'up' }).name).toBe('root');
-    expect(childState.getState('root', { direction: 'bi' }).name).toBe('root');
+    expect(childState.getState('root', { direction: 'up' })?.name).toBe('root');
+    expect(childState.getState('root', { direction: 'bi' })?.name).toBe('root');
 
     expect(rootState.getState('non-existent')).toBeUndefined();
     expect(childState.getState('non-existent')).toBeUndefined();
@@ -121,7 +124,7 @@ describe('State', () => {
     const destroySpy = vi.fn();
     const compInstance = { component: 'test-comp', destroy: destroySpy, rootElement: document.createElement('div') };
 
-    state.setComponent(compInstance);
+    state.setComponent(/** @type {any} */ (compInstance));
 
     state.detachComponent();
     expect(destroySpy).toHaveBeenCalled();
@@ -142,7 +145,7 @@ describe('State', () => {
       element.dataset.oloContentIstrue = 'true';
       element.dataset.oloContentText = 'hello';
 
-      const res = ContentDatasetPipe(element);
+      const res = /** @type {any} */ (ContentDatasetPipe(/** @type {any} */ (element)));
       expect(res.value).toBe(123);
       expect(res.istrue).toBe(true);
       expect(res.text).toBe('hello');
@@ -154,7 +157,7 @@ describe('State', () => {
       const element = document.createElement('div');
       element.dataset.oloPropertiesConfig = '123';
 
-      const res = PropertiesDatasetPipe(element);
+      const res = /** @type {any} */ (PropertiesDatasetPipe(/** @type {any} */ (element)));
       expect(res.config).toBe(123);
     });
 

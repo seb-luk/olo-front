@@ -256,7 +256,7 @@ export class State extends Module {
 
   /**
    * Sets the mode for the state.
-   * @param {string[]} value - The mode to set.
+   * @param {{ current?: string[], modes?: Object<string, string[]> | string[] } | Object<string, string[]> | string[] | string | undefined} value - The mode to set.
    * @returns {void}
    */
   set mode(value) {
@@ -496,8 +496,6 @@ export class State extends Module {
       },
       dependencies,
     );
-
-    this.#mode?.setModes?.(options.modes);
 
     this.#name = state?.name ?? '';
 

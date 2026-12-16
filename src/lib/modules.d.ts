@@ -859,8 +859,8 @@ export interface StateConfig extends Selector {
   content?: StateContent;
   /** Component configuration properties. */
   properties?: StateProperties;
-  /** Initial mode(s). */
-  mode?: string[];
+  /** Initial mode(s), or the available mode sets with the active modes. */
+  mode?: string[] | { modes?: { [set: string]: string[] }; current?: string[] };
   /** Pipeline functions for content, properties, or mode. */
   pipes?: { [key: string]: Pipe[] };
   /** Side-effect callbacks for content, properties, or mode. */
@@ -950,8 +950,6 @@ export interface StateModule extends Selector, Module {
 export interface StateOptions extends BaseModuleOptions {
   /** Parent state reference. */
   parentState?: StateModule;
-  /** Available modes and mode sets. */
-  modes?: { [key: string]: string[] } | string[];
   /** Placeholder DOM element. */
   placeholder?: HTMLElement;
   /** Root element for the component. */

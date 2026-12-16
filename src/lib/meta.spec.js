@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Meta } from './meta.js';
 
 describe('Meta', () => {
+  /** @type {Meta} */
   let meta;
 
   beforeEach(() => {
@@ -33,22 +34,22 @@ describe('Meta', () => {
       language: 'en',
     });
 
-    expect(document.head.querySelector('title').textContent).toBe('New Title');
-    expect(document.head.querySelector('meta[name="description"]').getAttribute('content')).toBe('New Desc');
-    expect(document.head.querySelector('link[rel="canonical"]').getAttribute('href')).toBe('http://test.com');
-    expect(document.head.querySelector('meta[http-equiv="content-language"]').getAttribute('content')).toBe('en');
+    expect(document.head.querySelector('title')?.textContent).toBe('New Title');
+    expect(document.head.querySelector('meta[name="description"]')?.getAttribute('content')).toBe('New Desc');
+    expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('http://test.com');
+    expect(document.head.querySelector('meta[http-equiv="content-language"]')?.getAttribute('content')).toBe('en');
 
     // Update again to cover existing tags
     meta.updateMetaData({ title: 'Another Title' });
-    expect(document.head.querySelector('title').textContent).toBe('Another Title');
+    expect(document.head.querySelector('title')?.textContent).toBe('Another Title');
 
     // Image alt text is mirrored to OpenGraph and Twitter tags
     meta.updateMetaData({ imageAlt: 'Alt text' });
-    expect(document.head.querySelector('meta[property="og:image:alt"]').getAttribute('content')).toBe('Alt text');
-    expect(document.head.querySelector('meta[name="twitter:image:alt"]').getAttribute('content')).toBe('Alt text');
+    expect(document.head.querySelector('meta[property="og:image:alt"]')?.getAttribute('content')).toBe('Alt text');
+    expect(document.head.querySelector('meta[name="twitter:image:alt"]')?.getAttribute('content')).toBe('Alt text');
 
     // Remove tags
-    meta.updateMetaData({ description: undefined });
+    meta.updateMetaData(/** @type {any} */ ({ description: undefined }));
     expect(document.head.querySelector('meta[name="description"]')).toBeNull();
   });
 
@@ -73,7 +74,7 @@ describe('Meta', () => {
     expect(extracted.imageAlt).toBe('Extracted Alt');
 
     // Empty extraction
-    expect(meta.extractMetaData(null)).toEqual({});
+    expect(meta.extractMetaData(/** @type {any} */ (null))).toEqual({});
   });
 
   it('should check isRootPage', () => {

@@ -163,7 +163,9 @@ describe('RouterOutlet', () => {
   it('does not tear down current page when fragment fails to load and fallbackToNative is disabled', async () => {
     window.history.replaceState(null, '', '/');
     const origSetTimeout = globalThis.setTimeout;
-    vi.spyOn(globalThis, 'setTimeout').mockImplementation(/** @type {any} */ ((cb) => origSetTimeout(cb, 1)));
+    vi.spyOn(globalThis, 'setTimeout').mockImplementation(
+      /** @type {any} */ ((/** @type {() => void} */ cb) => origSetTimeout(cb, 1)),
+    );
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('Not Found', { status: 404 }));
 

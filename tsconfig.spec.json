@@ -2,6 +2,10 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "outDir": "./dist/out-tsc",
+    "allowJs": true,
+    "checkJs": true,
+    "noPropertyAccessFromIndexSignature": false,
+    "noImplicitReturns": false,
     "types": ["vitest/globals", "vitest/importMeta", "vite/client", "node", "vitest"]
   },
   "include": [

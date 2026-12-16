@@ -5,7 +5,9 @@ import { Module } from './module.js';
 describe('Module', () => {
   it('should initialize with properties and pipes', () => {
     const pipe1 = vi.fn((val) => val + 1);
-    const m = new Module({ properties: ['myProp'], pipes: { myProp: [pipe1] } }, {});
+    const m = /** @type {Module & Record<string, any>} */ (
+      new Module({ properties: ['myProp'], pipes: { myProp: [pipe1] } }, {})
+    );
     m.myProp = 0;
     m.executeSetter('myProp', (v) => v, 1);
     expect(pipe1).toHaveBeenCalledWith(1, expect.any(Object), expect.any(Object));
@@ -13,7 +15,9 @@ describe('Module', () => {
 
   it('should execute setter and trigger effects', () => {
     const effect = vi.fn();
-    const m = new Module({ properties: ['test'], effects: { test: [effect] } });
+    const m = /** @type {Module & Record<string, any>} */ (
+      new Module({ properties: ['test'], effects: { test: [effect] } })
+    );
     m.test = 1;
     m.executeSetter(
       'test',
@@ -36,7 +40,7 @@ describe('Module', () => {
   });
 
   it('should add and remove effects', () => {
-    const m = new Module({ properties: ['count'] });
+    const m = /** @type {Module & Record<string, any>} */ (new Module({ properties: ['count'] }));
     m.count = 10;
     const effectFn = vi.fn();
 
@@ -50,7 +54,7 @@ describe('Module', () => {
     expect(result).toBeNull();
 
     // addEffect with invalid function
-    expect(m.addEffect('count', 'notAFunction')).toBeNull();
+    expect(m.addEffect('count', /** @type {any} */ ('notAFunction'))).toBeNull();
 
     // remove specific effect
     m.removeEffect('count', effectFn);
@@ -108,7 +112,7 @@ describe('Module', () => {
     expect(m.pipes.score).toContain(pipeFn);
 
     // add invalid pipe
-    expect(m.addPipe('score', 'notAPipe')).toBeNull();
+    expect(m.addPipe('score', /** @type {any} */ ('notAPipe'))).toBeNull();
     // add duplicate
     expect(m.addPipe('score', pipeFn)).toBeNull();
 
@@ -127,7 +131,7 @@ describe('Module', () => {
     class DummyState {}
     class CustomState {}
 
-    Module.dependencies = { Elements: DummyElements, State: DummyState };
+    Module.dependencies = /** @type {any} */ ({ Elements: DummyElements, State: DummyState });
     expect(Module.dependencies.Elements).toBe(DummyElements);
     expect(Module.dependencies.State).toBe(DummyState);
 
@@ -143,7 +147,7 @@ describe('Module', () => {
   });
 
   it('should skip the immediate run when addEffect is called with { immediate: false }', () => {
-    const m = new Module({ properties: ['count'] });
+    const m = /** @type {Module & Record<string, any>} */ (new Module({ properties: ['count'] }));
     m.count = 10;
     const effectFn = vi.fn();
 

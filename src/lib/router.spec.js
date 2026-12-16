@@ -55,7 +55,7 @@ describe('Router', () => {
 
     expect(setStateSpy).toHaveBeenCalled();
     const callArg = setStateSpy.mock.calls[0][0];
-    expect(callArg.pathname).toBe('/foo');
+    expect(callArg?.pathname).toBe('/foo');
 
     document.body.removeChild(scope);
   });
@@ -97,7 +97,7 @@ describe('Router', () => {
 
   it('should unLink and stop all events', () => {
     const router = new Router({}, { Meta, Events, State });
-    const stopAllSpy = vi.spyOn(router.events, 'stopAll');
+    const stopAllSpy = vi.spyOn(/** @type {Events} */ (router.events), 'stopAll');
     router.unLink();
     expect(stopAllSpy).toHaveBeenCalled();
   });
@@ -111,6 +111,7 @@ describe('Router', () => {
   });
 
   it('should handle ContentMetaEffect and PropertiesUrlEffect via manual trigger', () => {
+    /** @type {any} */
     let mockStateInstance;
     class MockState {
       constructor() {
@@ -122,9 +123,9 @@ describe('Router', () => {
       }
     }
 
-    const router = new Router({}, { Meta, Events, State: MockState });
-    const metaSpy = vi.spyOn(router.meta, 'updateMetaData');
-    const updateUrlSpy = vi.spyOn(router.meta, 'updateCurrentURL');
+    const router = new Router({}, { Meta, Events, State: /** @type {any} */ (MockState) });
+    const metaSpy = vi.spyOn(/** @type {Meta} */ (router.meta), 'updateMetaData');
+    const updateUrlSpy = vi.spyOn(/** @type {Meta} */ (router.meta), 'updateCurrentURL');
 
     mockStateInstance.contentEffect({ title: 'New Title' }, { currentModule: router });
     expect(metaSpy).toHaveBeenCalledWith({ title: 'New Title' });
@@ -329,7 +330,7 @@ describe('Router', () => {
           <a href="https://example.com" data-olo-route="https://example.com">External</a>
         </nav>
       `;
-      const nav = document.querySelector('nav');
+      const nav = /** @type {HTMLElement} */ (document.querySelector('nav'));
       const homeLink = document.querySelector('a[href="/"]');
       const aboutLink = document.querySelector('a[href="/about/"]');
       const extLink = document.querySelector('a[href="https://example.com"]');
@@ -346,14 +347,14 @@ describe('Router', () => {
         { Meta, Events, State },
       );
 
-      expect(homeLink.getAttribute('aria-current')).toBe('page');
-      expect(aboutLink.getAttribute('aria-current')).toBeNull();
-      expect(extLink.getAttribute('aria-current')).toBeNull();
+      expect(homeLink?.getAttribute('aria-current')).toBe('page');
+      expect(aboutLink?.getAttribute('aria-current')).toBeNull();
+      expect(extLink?.getAttribute('aria-current')).toBeNull();
 
       router.navigate('/about');
 
-      expect(homeLink.getAttribute('aria-current')).toBeNull();
-      expect(aboutLink.getAttribute('aria-current')).toBe('page');
+      expect(homeLink?.getAttribute('aria-current')).toBeNull();
+      expect(aboutLink?.getAttribute('aria-current')).toBe('page');
       expect(router.stateProperties.route).toBe('about');
 
       router.unLink();
@@ -366,7 +367,7 @@ describe('Router', () => {
           <a href="/about" data-olo-route="/about">About</a>
         </nav>
       `;
-      const nav = document.querySelector('nav');
+      const nav = /** @type {HTMLElement} */ (document.querySelector('nav'));
       const casesLink = document.querySelector('a[href="/"]');
       const aboutLink = document.querySelector('a[href="/about"]');
 
@@ -385,22 +386,22 @@ describe('Router', () => {
         { Meta, Events, State },
       );
 
-      expect(casesLink.getAttribute('aria-current')).toBe('page');
+      expect(casesLink?.getAttribute('aria-current')).toBe('page');
 
       router.navigate('/cases/audi');
-      expect(casesLink.getAttribute('aria-current')).toBe('true');
-      expect(aboutLink.getAttribute('aria-current')).toBeNull();
+      expect(casesLink?.getAttribute('aria-current')).toBe('true');
+      expect(aboutLink?.getAttribute('aria-current')).toBeNull();
 
       router.navigate('/work/nestle');
-      expect(casesLink.getAttribute('aria-current')).toBe('true');
+      expect(casesLink?.getAttribute('aria-current')).toBe('true');
 
       // Segment-aware: "/cases-archive" must not match "/cases/*"
       router.navigate('/cases-archive');
-      expect(casesLink.getAttribute('aria-current')).toBeNull();
+      expect(casesLink?.getAttribute('aria-current')).toBeNull();
 
       router.navigate('/about');
-      expect(casesLink.getAttribute('aria-current')).toBeNull();
-      expect(aboutLink.getAttribute('aria-current')).toBe('page');
+      expect(casesLink?.getAttribute('aria-current')).toBeNull();
+      expect(aboutLink?.getAttribute('aria-current')).toBe('page');
 
       router.unLink();
     });
@@ -411,7 +412,7 @@ describe('Router', () => {
           <a href="/" data-olo-route="/" data-olo-route-match="/cases/*">Cases</a>
         </nav>
       `;
-      const nav = document.querySelector('nav');
+      const nav = /** @type {HTMLElement} */ (document.querySelector('nav'));
       const casesLink = document.querySelector('a[href="/"]');
       const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
@@ -430,10 +431,10 @@ describe('Router', () => {
             { pattern: '/cases/audi', name: 'cases/audi' },
           ],
         },
-        { Meta, Events, State, polyfills: { URLPattern: UnsupportedURLPattern } },
+        { Meta, Events, State, polyfills: { URLPattern: /** @type {any} */ (UnsupportedURLPattern) } },
       );
 
-      expect(casesLink.getAttribute('aria-current')).toBe('true');
+      expect(casesLink?.getAttribute('aria-current')).toBe('true');
 
       router.unLink();
       errorSpy.mockRestore();

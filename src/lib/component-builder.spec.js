@@ -19,6 +19,14 @@ describe('ComponentBuilder', () => {
     vi.useRealTimers();
   });
 
+  /**
+   * Runs timers after 1 ms, so that the waits between retries don't slow the specs down.
+   * @param {typeof setTimeout} originalSetTimeout
+   * @returns {any}
+   */
+  const createFastTimeout = (originalSetTimeout) => (/** @type {() => void} */ cb) => originalSetTimeout(cb, 1);
+
+  /** @returns {any} */
   const getDependencies = (comps = {}) => ({
     Elements,
     Component,
@@ -51,9 +59,9 @@ describe('ComponentBuilder', () => {
     );
 
     expect(comp).toBeDefined();
-    expect(comp.component).toBe('test-comp');
-    expect(comp.name).toBe('instance1');
-    expect(comp.rootElement.textContent).toBe('Build Me');
+    expect(comp?.component).toBe('test-comp');
+    expect(comp?.name).toBe('instance1');
+    expect(comp?.rootElement?.textContent).toBe('Build Me');
   });
 
   it('should build from content', async () => {
@@ -74,9 +82,9 @@ describe('ComponentBuilder', () => {
     );
 
     expect(comp).toBeDefined();
-    expect(comp.component).toBe('test-comp');
-    expect(comp.name).toBe('instance2');
-    expect(comp.rootElement.textContent).toBe('Inline Content');
+    expect(comp?.component).toBe('test-comp');
+    expect(comp?.name).toBe('instance2');
+    expect(comp?.rootElement?.textContent).toBe('Inline Content');
   });
 
   it('should resolve and fetch view', async () => {
@@ -93,8 +101,8 @@ describe('ComponentBuilder', () => {
     const viewElem = await builder.getView('view-comp', 'test-view', { localFirst: true });
 
     expect(viewElem).toBeDefined();
-    expect(viewElem.tagName).toBe('TEMPLATE');
-    expect(viewElem.content.textContent).toBe('View Content');
+    expect(viewElem?.tagName).toBe('TEMPLATE');
+    expect(viewElem?.content.textContent).toBe('View Content');
   });
 
   it('should fall back to pre-defined component classes', async () => {
@@ -105,6 +113,7 @@ describe('ComponentBuilder', () => {
     document.body.appendChild(template);
 
     class RemoteComp extends Component {
+      /** @override */
       onInit() {
         this.remoteInited = true;
       }
@@ -121,24 +130,20 @@ describe('ComponentBuilder', () => {
     );
 
     expect(comp).toBeDefined();
-    expect(comp.remoteInited).toBe(true);
+    expect(/** @type {any} */ (comp).remoteInited).toBe(true);
   });
 
   it('should fetch view remotely if not found locally', async () => {
     class MockComp extends Component {}
     const deps = getDependencies({ 'mock-comp': MockComp });
-    const builder = new ComponentBuilder(
-      [],
-      { scope: document.documentElement, remoteTemplatesUrl: 'http://example.com/templates.html' },
-      deps,
-    );
+    const builder = new ComponentBuilder([], { scope: document.documentElement }, deps);
 
     const viewElem = await builder.getView('mock-comp', 'default', { localFirst: false });
 
     expect(global.fetch).toHaveBeenCalled();
     expect(viewElem).toBeDefined();
-    expect(viewElem.tagName).toBe('TEMPLATE');
-    expect(viewElem.content.textContent).toBe('Mock');
+    expect(viewElem?.tagName).toBe('TEMPLATE');
+    expect(viewElem?.content.textContent).toBe('Mock');
   });
 
   it('should throw error if view cannot be found', async () => {
@@ -166,15 +171,15 @@ describe('ComponentBuilder', () => {
     const content = await builder.loadContent('test-page');
     expect(global.fetch).toHaveBeenCalled();
     expect(content).toBeDefined();
-    expect(content.dataset.oloComponent).toBe('mock-comp');
-    expect(content.dataset.oloName).toBe('test-page');
+    expect(content?.dataset.oloComponent).toBe('mock-comp');
+    expect(content?.dataset.oloName).toBe('test-page');
   });
 
   it('should load templates for static placeholders in content, but not for hydrated components', async () => {
     const deps = getDependencies({ hydrated: Component, placed: Component });
     const builder = new ComponentBuilder([], { scope: document.documentElement }, deps);
 
-    global.fetch = vi.fn(async (url) => ({
+    const fetchMock = vi.fn(async (/** @type {unknown} */ url) => ({
       ok: true,
       text: async () =>
         String(url).includes('placed.component.html')
@@ -184,12 +189,13 @@ describe('ComponentBuilder', () => {
               <div data-olo-component="placed" data-olo-placeholder="STATIC"></div>
             </article>`,
     }));
+    global.fetch = /** @type {any} */ (fetchMock);
 
     await builder.loadContent('test-page');
     const view = await builder.getView('placed');
 
-    expect(view.content.textContent).toBe('Placed');
-    expect(global.fetch.mock.calls.map(([url]) => url)).toEqual([
+    expect(view?.content.textContent).toBe('Placed');
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
       'pages/test-page.fragment.html',
       'components/placed/placed.component.html',
     ]);
@@ -203,8 +209,10 @@ describe('ComponentBuilder', () => {
     const builder = new ComponentBuilder([], { scope: document.documentElement }, getDependencies());
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     const originalSetTimeout = global.setTimeout;
-    const retryTimer = vi.fn((cb) => originalSetTimeout(cb, 1));
-    global.setTimeout = retryTimer;
+    const retryTimer = vi.fn((/** @type {() => void} */ cb, /** @type {number | undefined} */ _ms) =>
+      originalSetTimeout(cb, 1),
+    );
+    global.setTimeout = /** @type {any} */ (retryTimer);
 
     await Promise.all([
       builder.getView('missing-comp', 'default', { localFirst: true }),
@@ -214,7 +222,7 @@ describe('ComponentBuilder', () => {
     global.setTimeout = originalSetTimeout;
 
     // One set of three retries, reported once
-    expect(retryTimer.mock.calls.filter(([, ms]) => [1000, 2000, 4000].includes(ms))).toHaveLength(3);
+    expect(retryTimer.mock.calls.filter(([, ms]) => [1000, 2000, 4000].includes(ms ?? 0))).toHaveLength(3);
     expect(consoleError).toHaveBeenCalledTimes(1);
     consoleError.mockRestore();
   });
@@ -233,7 +241,7 @@ describe('ComponentBuilder', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 404 });
     const originalSetTimeout = global.setTimeout;
-    global.setTimeout = (cb, _ms) => originalSetTimeout(cb, 1);
+    global.setTimeout = createFastTimeout(originalSetTimeout);
 
     const views = await Promise.all([builder.getView('once-comp', 'compact'), builder.getView('once-comp', 'compact')]);
     expect(views).toEqual([undefined, undefined]);
@@ -245,7 +253,7 @@ describe('ComponentBuilder', () => {
     expect(consoleError).toHaveBeenCalledTimes(1);
 
     // The failed request doesn't discard the local template
-    expect((await builder.getView('once-comp')).content.textContent).toBe('Local default');
+    expect((await builder.getView('once-comp'))?.content.textContent).toBe('Local default');
     consoleError.mockRestore();
   });
 
@@ -253,13 +261,8 @@ describe('ComponentBuilder', () => {
     const builder = new ComponentBuilder([], { scope: document.documentElement }, getDependencies());
     global.fetch = vi.fn().mockRejectedValue(new Error('Network error'));
 
-    // override loadHTML so we don't have to wait 7 seconds
-    builder.loadHTML = vi.fn().mockRejectedValue(new Error('Network error'));
-
-    // Oh wait, loadHTML is private #loadHTML !
-    // Let's just override global.setTimeout to skip the wait inside #loadHTML!
     const originalSetTimeout = global.setTimeout;
-    global.setTimeout = (cb, _ms) => originalSetTimeout(cb, 1);
+    global.setTimeout = createFastTimeout(originalSetTimeout);
 
     const promise = builder.loadContent('fail-page');
     const content = await promise;
@@ -274,7 +277,7 @@ describe('ComponentBuilder', () => {
     global.fetch = vi.fn().mockRejectedValue(new Error('no html'));
 
     const originalSetTimeout = global.setTimeout;
-    global.setTimeout = (cb, _ms) => originalSetTimeout(cb, 1);
+    global.setTimeout = createFastTimeout(originalSetTimeout);
 
     const promise = builder.getView('dynamic-comp', 'default', { localFirst: true });
     const result = await promise;
@@ -287,12 +290,9 @@ describe('ComponentBuilder', () => {
   it('should extract styles and add them to head', async () => {
     class StyledComp extends Component {}
     const deps = getDependencies({ 'styled-comp': StyledComp });
-    // mock Meta to see if addMetaElements is called
-    const addMetaElementsMock = vi.fn();
+    const addMetaElements = vi.fn();
     deps.Meta = class {
-      addMetaElements() {
-        addMetaElementsMock();
-      }
+      addMetaElements = addMetaElements;
     };
 
     const builder = new ComponentBuilder([], { scope: document.documentElement }, deps);
@@ -311,6 +311,11 @@ describe('ComponentBuilder', () => {
     });
 
     await builder.getView('styled-comp', 'default', { localFirst: false });
+
+    expect(addMetaElements).toHaveBeenCalledTimes(1);
+    const [styles] = addMetaElements.mock.calls[0];
+    expect(styles).toHaveLength(1);
+    expect(styles[0].textContent).toBe('body { color: red; }');
   });
 
   it('should automatically stamp state.component from rootElement when omitted', async () => {
@@ -326,6 +331,7 @@ describe('ComponentBuilder', () => {
     el.setAttribute('data-olo-component', 'page');
     el.setAttribute('data-olo-name', 'about');
 
+    /** @type {any} */
     const rawState = { name: 'about', children: [] };
     const instance = await builder.buildFromContent('about', rawState, { rootElement: el }, deps);
 

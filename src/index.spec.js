@@ -75,6 +75,7 @@ describe('olo-front in DOM environment (happy-dom)', () => {
     document.body.appendChild(root);
 
     class TestComponent extends Component {
+      /** @param {HTMLElement} el */
       constructor(el) {
         super({ name: 'test', component: 'test', properties: { count: 0 } }, { rootElement: el });
       }
@@ -86,7 +87,7 @@ describe('olo-front in DOM environment (happy-dom)', () => {
     expect(comp.elements).toBeInstanceOf(Elements);
     expect(comp.state).toBeInstanceOf(State);
     expect(comp.events).toBeInstanceOf(Events);
-    expect(comp.elements.get({ name: 'btn' })).not.toBeNull();
+    expect(comp.elements?.get?.({ name: 'btn' })).not.toBeNull();
 
     comp.destroy();
     root.remove();
@@ -103,6 +104,7 @@ describe('olo-front in DOM environment (happy-dom)', () => {
     document.body.appendChild(root);
 
     class CounterComponent extends Component {
+      /** @param {HTMLElement} rootElement */
       constructor(rootElement) {
         super(
           {
@@ -113,14 +115,14 @@ describe('olo-front in DOM environment (happy-dom)', () => {
           { rootElement },
         );
 
-        this.state.addPipe('content', (content) => ({
+        this.state?.addPipe?.('content', (content) => ({
           ...content,
           doubleDisplay: Number(content?.countDisplay ?? 0) * 2,
         }));
 
-        this.elements.get({ name: 'incrementBtn' })?.addEventListener('click', () => {
-          const current = Number(this.state.content?.countDisplay ?? 0);
-          this.state.setContent({ countDisplay: current + 1 });
+        this.elements?.get?.({ name: 'incrementBtn' })?.addEventListener('click', () => {
+          const current = Number(/** @type {any} */ (this.state?.content)?.countDisplay ?? 0);
+          this.state?.setContent?.({ countDisplay: current + 1 });
         });
       }
     }

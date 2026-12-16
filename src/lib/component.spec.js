@@ -14,6 +14,7 @@ describe('Component', () => {
     document.body.innerHTML = '';
   });
 
+  /** @returns {any} */
   const getDependencies = () => ({
     Elements,
     State,
@@ -40,6 +41,7 @@ describe('Component', () => {
 
   it('should initialize basic component with state and elements', async () => {
     class MyComponent extends Component {
+      /** @override */
       onInit() {
         this.inited = true;
       }
@@ -61,11 +63,11 @@ describe('Component', () => {
     const template = document.createElement('template');
     template.dataset.oloComponent = 'test-comp';
     template.content.appendChild(document.createElement('div'));
-    template.content.firstElementChild.textContent = 'New View';
+    /** @type {Element} */ (template.content.firstElementChild).textContent = 'New View';
     document.body.appendChild(template);
     const comp = new Component({ component: 'test-comp' }, {}, getDependencies());
     await comp.initialized;
-    expect(comp.rootElement.textContent).toBe('New View');
+    expect(comp.rootElement?.textContent).toBe('New View');
     comp.ready.catch(() => {});
     comp.destroy();
   });
@@ -75,10 +77,14 @@ describe('Component', () => {
     template.dataset.oloComponent = 'test-comp';
     template.dataset.oloView = 'new-view';
     template.content.appendChild(document.createElement('div'));
-    template.content.firstElementChild.textContent = 'New';
+    /** @type {Element} */ (template.content.firstElementChild).textContent = 'New';
     document.body.appendChild(template);
 
     class TestComp extends Component {
+      /**
+       * @override
+       * @param {any} context
+       */
       onViewChange(context) {
         this.viewChanged = context;
       }
@@ -98,6 +104,11 @@ describe('Component', () => {
 
   it('should handle setView errors gracefully and trigger onError', async () => {
     class TestComp extends Component {
+      /**
+       * @override
+       * @param {unknown} err
+       * @param {unknown} _context
+       */
       onError(err, _context) {
         this.errorCaught = err;
       }
@@ -159,6 +170,7 @@ describe('Component', () => {
 
   it('should mount and trigger onReady', async () => {
     class TestComp extends Component {
+      /** @override */
       onReady() {
         this.isReady = true;
       }
@@ -177,11 +189,11 @@ describe('Component', () => {
   it('should resolve and use mode property', async () => {
     const comp = new Component(
       { component: 'test-comp', mode: ['active'] },
-      { rootElement: document.createElement('div'), modes: { DEFAULT: ['active', 'inactive'] } },
+      { rootElement: document.createElement('div') },
       getDependencies(),
     );
     await comp.initialized;
-    expect(comp.state.mode).toEqual(['active']);
+    expect(comp.state?.mode).toEqual(['active']);
     comp.ready.catch(() => {});
     comp.destroy();
   });
@@ -245,7 +257,7 @@ describe('Component', () => {
     const comp = new Component({ component: 'test-comp' }, { rootElement: root }, getDependencies());
     await comp.initialized;
 
-    const removeSpy = vi.spyOn(comp.elements, 'remove');
+    const removeSpy = vi.spyOn(/** @type {Elements} */ (comp.elements), 'remove');
     comp.ready.catch(() => {});
     comp.destroy();
 
@@ -269,14 +281,14 @@ describe('Component', () => {
     const comp = new Component({ component: 'test-comp' }, { rootElement: initialRoot }, getDependencies());
     await comp.initialized;
 
-    const replaceSpy = vi.spyOn(comp.elements, 'replace');
+    const replaceSpy = vi.spyOn(/** @type {Elements} */ (comp.elements), 'replace');
 
     await comp.setView('swapped-view');
 
     expect(replaceSpy).toHaveBeenCalledWith(initialRoot, expect.anything());
     expect(document.body.contains(initialRoot)).toBe(false);
-    expect(comp.rootElement.textContent).toBe('Swapped Content');
-    expect(document.body.contains(comp.rootElement)).toBe(true);
+    expect(comp.rootElement?.textContent).toBe('Swapped Content');
+    expect(document.body.contains(comp.rootElement ?? null)).toBe(true);
 
     comp.ready.catch(() => {});
     comp.destroy();
@@ -305,6 +317,7 @@ describe('Component', () => {
 
   describe('static defaults', () => {
     class Disclosure extends Component {
+      /** @override */
       static defaults = { properties: { open: false }, mode: ['closed', 'open'] };
     }
 
@@ -321,12 +334,12 @@ describe('Component', () => {
       const comp = new Disclosure({ name: undefined, component: 'disclosure' }, { rootElement }, getDependencies());
       await comp.initialized;
 
-      expect(comp.state.properties).toMatchObject({ open: false });
-      expect(comp.state.mode).toEqual(['closed']);
+      expect(comp.state?.properties).toMatchObject({ open: false });
+      expect(comp.state?.mode).toEqual(['closed']);
       expect(rootElement.dataset.oloMode).toBe('closed');
       expect(comp.name).toMatch(/^disclosure_/);
 
-      comp.state.setMode('open');
+      comp.state?.setMode?.('open');
       expect(rootElement.dataset.oloMode).toBe('open');
       comp.ready.catch(() => {});
       comp.destroy();
@@ -337,8 +350,8 @@ describe('Component', () => {
       const second = new Disclosure(undefined, { rootElement: mount() }, getDependencies());
       await Promise.all([first.initialized, second.initialized]);
 
-      first.state.properties.open = true;
-      expect(second.state.properties.open).toBe(false);
+      /** @type {any} */ (first.state).properties.open = true;
+      expect(second.state?.properties?.open).toBe(false);
       expect(Disclosure.defaults.properties.open).toBe(false);
       for (const comp of [first, second]) {
         comp.ready.catch(() => {});
@@ -350,8 +363,8 @@ describe('Component', () => {
       const comp = new Disclosure({ properties: { open: true } }, { rootElement: mount() }, getDependencies());
       await comp.initialized;
 
-      expect(comp.state.properties).toMatchObject({ open: true });
-      expect(comp.state.mode).toEqual(['closed']);
+      expect(comp.state?.properties).toMatchObject({ open: true });
+      expect(comp.state?.mode).toEqual(['closed']);
       comp.ready.catch(() => {});
       comp.destroy();
     });

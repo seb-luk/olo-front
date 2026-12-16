@@ -53,17 +53,18 @@ describe('Mode', () => {
 
   it('should handle undefined modes and current', () => {
     const mode = new Mode(['test']);
-    expect(mode.setCurrent()).toEqual(['test']);
-    expect(mode.setModes()).toEqual({ DEFAULT: ['test'] });
+    expect(mode.setCurrent(undefined)).toEqual(['test']);
+    expect(mode.setModes(undefined)).toEqual({ DEFAULT: ['test'] });
   });
 
   it('should apply CurrentViewEffect correctly', () => {
-    const element = { dataset: {} };
+    const element = { dataset: /** @type {Record<string, string>} */ ({}) };
     class MockElements {
       constructor() {
         this.get = vi.fn().mockReturnValue(element);
       }
     }
+    /** @type {any} */
     const dependencies = { Elements: MockElements };
     const options = { selector: { name: 'test' } };
 
@@ -71,12 +72,12 @@ describe('Mode', () => {
     expect(element.dataset.oloMode).toBe('dark lg');
 
     // Test early returns
-    CurrentViewEffect(['Dark'], null, dependencies);
-    CurrentViewEffect(['Dark'], options, null);
+    CurrentViewEffect(['Dark'], /** @type {any} */ (null), dependencies);
+    CurrentViewEffect(['Dark'], options, /** @type {any} */ (null));
   });
 
   it('should prefer the bound root element over a selector lookup', () => {
-    const rootElement = { dataset: {} };
+    const rootElement = { dataset: /** @type {Record<string, string>} */ ({}) };
     const lookup = vi.fn().mockReturnValue(null);
     class MockElements {
       constructor() {
@@ -84,9 +85,10 @@ describe('Mode', () => {
       }
     }
     // Unnamed components get a generated name that is not present in the DOM, so a lookup would miss.
+    /** @type {any} */
     const options = { selector: { name: 'expander_x1y2' }, state: { options: { rootElement } } };
 
-    CurrentViewEffect(['Expanded'], options, { Elements: MockElements });
+    CurrentViewEffect(['Expanded'], options, { Elements: /** @type {any} */ (MockElements) });
 
     expect(rootElement.dataset.oloMode).toBe('expanded');
     expect(lookup).not.toHaveBeenCalled();

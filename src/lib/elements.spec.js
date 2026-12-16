@@ -100,7 +100,7 @@ describe('Elements', () => {
     elements.move({ name: 'child1' }, { component: 'parent-comp' }, 2);
 
     const parent = scope.querySelector('[data-olo-component="parent-comp"]');
-    expect(parent.children[2].dataset.oloName).toBe('child1');
+    expect(/** @type {HTMLElement} */ (parent?.children[2])?.dataset.oloName).toBe('child1');
 
     document.body.removeChild(scope);
   });
@@ -131,15 +131,15 @@ describe('Elements', () => {
     const link = scope.querySelector('[data-olo-name="link"]');
     const text = scope.querySelector('[data-olo-name="text"]');
 
-    expect(text.textContent).toBe('Hello World');
-    expect(link.getAttribute('onclick')).toBeNull(); // Blocked by startsWith('on')
-    expect(link.getAttribute('href')).toBe('https://safe.com'); // Safe URL
-    expect(link.getAttribute('href2')).toBeNull(); // Blocked by universal URL scheme check
+    expect(text?.textContent).toBe('Hello World');
+    expect(link?.getAttribute('onclick')).toBeNull(); // Blocked by startsWith('on')
+    expect(link?.getAttribute('href')).toBe('https://safe.com'); // Safe URL
+    expect(link?.getAttribute('href2')).toBeNull(); // Blocked by universal URL scheme check
 
     expect(warnSpy).toHaveBeenCalled();
 
     elements.update({ name: 'text' }, 'Updated Single Text');
-    expect(text.textContent).toBe('Updated Single Text');
+    expect(text?.textContent).toBe('Updated Single Text');
 
     document.body.removeChild(scope);
   });
@@ -164,7 +164,7 @@ describe('Elements', () => {
       normal: 'keep',
     };
 
-    const res = elements.extractContent({ name: 'comp-root' }, request, scope);
+    const res = /** @type {any} */ (elements.extractContent({ name: 'comp-root' }, request, scope));
     expect(res.child1).toBe('Extracted Text');
     expect(res['child2#href']).toBe('https://example.com');
     expect(res['ROOT#data-olo-component']).toBe('comp');
@@ -186,10 +186,10 @@ describe('Elements', () => {
     const elements = new Elements(scope);
     const fragment = elements.compileView({ component: 'comp', name: 'instance1', view: 'custom' });
 
-    expect(fragment.dataset.oloName).toBe('instance1');
-    expect(fragment.dataset.oloComponent).toBe('comp');
-    expect(fragment.dataset.oloView).toBe('custom');
-    expect(fragment.textContent.trim()).toBe('Compiled!');
+    expect(fragment?.dataset.oloName).toBe('instance1');
+    expect(fragment?.dataset.oloComponent).toBe('comp');
+    expect(fragment?.dataset.oloView).toBe('custom');
+    expect(fragment?.textContent?.trim()).toBe('Compiled!');
 
     document.body.removeChild(scope);
   });
@@ -221,7 +221,7 @@ describe('Elements', () => {
     expect(parent.contains(anotherEl)).toBe(true);
 
     // Handles null / empty replacement gracefully
-    expect(elements.replace(anotherEl, null)).toBeNull();
+    expect(elements.replace(anotherEl, /** @type {any} */ (null))).toBeNull();
 
     document.body.removeChild(parent);
   });
