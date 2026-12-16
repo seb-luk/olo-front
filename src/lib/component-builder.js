@@ -6,7 +6,7 @@
 
 // @ts-check
 
-import { COMPONENT_NAME_FALLBACK, DEFAULT_VIEW, ROUTER_STATE_NAME } from './constants.js';
+import { COMPONENT_NAME_FALLBACK, DEFAULT_VIEW, PLACEHOLDER_STATIC, ROUTER_STATE_NAME } from './constants.js';
 
 import { Module } from './module.js';
 
@@ -35,6 +35,18 @@ export class ComponentBuilder extends Module {
    * @type {Object<string, ComponentAssets>}
    */
   #components = {};
+
+  /**
+   * Template file requests by component name, settled or in flight.
+   * @type {Record<string, Promise<void>>}
+   */
+  #templateRequests = {};
+
+  /**
+   * Component class imports by component name, settled or in flight.
+   * @type {Record<string, Promise<ComponentClass | undefined>>}
+   */
+  #classRequests = {};
 
   /**
    * The meta module for managing document head metadata.
@@ -205,15 +217,14 @@ export class ComponentBuilder extends Module {
   }
 
   /**
-   * Extracts view templates from a component's template and stores them.
+   * Extracts all view templates from a page, page fragment or component template file and
+   * stores them by the component and view they declare.
    *
-   * @param {HTMLElement} html - The html element of the component template file that contains the stylesheet link or inline styles.
-   * @param {string} [component] - The name of the component whose templates are being extracted.
-   * @param {string} [view] - The view name to extract. Defaults to the default view.
+   * @param {HTMLElement} html - The element to search for templates.
    *
    * @returns {void}
    */
-  #extractTemplates(html, component, view = DEFAULT_VIEW) {
+  #extractTemplates(html) {
     const templates = /**@type {HTMLTemplateElement[]} */ (
       this.#elements?.search?.(
         [
@@ -233,13 +244,6 @@ export class ComponentBuilder extends Module {
 
       this.#components[component].views[view] = template;
     });
-
-    if (component && !this.#components[component]?.views?.[view]) {
-      this.#components[component] = this.#components[component] ?? { component };
-      this.#components[component].views = this.#components[component].views ?? {};
-
-      this.#components[component].views[view] = false;
-    }
   }
 
   /**
@@ -284,38 +288,59 @@ export class ComponentBuilder extends Module {
 
     if (assets.class === undefined) {
       try {
-        assets.class = this.dependencies?.Components?.[component] ?? (await this.#loadClass(component));
+        const registeredClass = this.dependencies?.Components?.[component];
+        if (!registeredClass) {
+          // Shared like the template file, so parallel uses don't each run their own retries
+          this.#classRequests[component] ??= this.#loadClass(component);
+        }
+
+        assets.class = registeredClass ?? (await this.#classRequests[component]);
       } catch (error) {
-        console.error(error);
+        // Every place that waited for the class ends up here; report the failure once
+        if (assets.class === undefined) console.error(error);
 
         assets.class = false;
       }
     }
 
-    if (assets.views?.[DEFAULT_VIEW] !== false && assets.views?.[view] === undefined && !localFirst) {
-      try {
-        const html = await this.#loadHTML(
-          `${this.options?.componentRootFolder ?? 'components'}/${component}/${component}.component.html`,
-        );
+    if (assets.views?.[view] === undefined && !localFirst) {
+      // One load per component: the file holds all its views, so every other place that needs it
+      // shares this load, including its retries and its final failure.
+      this.#templateRequests[component] ??= this.#loadTemplateFile(component);
+      await this.#templateRequests[component];
 
-        const head = this.#elements?.get?.({ tag: 'head' }, { scope: html });
-        if (head) {
-          this.#extractStyles(head, component);
-        }
+      assets.views = assets.views ?? {};
+      assets.views[view] ??= false;
+    }
+  }
 
-        const body = this.#elements?.get?.({ tag: 'body' }, { scope: html });
-        if (body) {
-          this.#extractTemplates(body, component, view);
-        }
-      } catch (error) {
-        console.error(error);
+  /**
+   * Fetches a component's template file (with retries) and caches its styles and views.
+   * A failure is logged and leaves locally available views untouched.
+   *
+   * @param {string} component - The name of the component.
+   *
+   * @returns {Promise<void>}
+   */
+  async #loadTemplateFile(component) {
+    try {
+      const html = await this.#loadHTML(
+        `${this.options?.componentRootFolder ?? 'components'}/${component}/${component}.component.html`,
+      );
 
-        assets.views = assets.views ?? {};
-        assets.views[DEFAULT_VIEW] = false;
-        assets.views[view] = false;
-
-        assets.styles = false;
+      const head = this.#elements?.get?.({ tag: 'head' }, { scope: html });
+      if (head) {
+        this.#extractStyles(head, component);
       }
+
+      const body = this.#elements?.get?.({ tag: 'body' }, { scope: html });
+      if (body) {
+        this.#extractTemplates(body);
+      }
+    } catch (error) {
+      console.error(error);
+
+      this.#components[component].styles ??= false;
     }
   }
 
@@ -346,10 +371,16 @@ export class ComponentBuilder extends Module {
         locationState.content = this.#meta?.extractMetaData?.(head) ?? {};
       }
 
-      this.#extractComponents(html).forEach((identifier) => {
-        const [component, view] = identifier.split(':');
-        this.#loadAssets(component, view);
-      });
+      // Content that is already rendered is hydrated in place and only needs its class.
+      // Only static placeholders are filled from a template, so only those load one ahead of time.
+      this.#elements
+        ?.search?.([{ component: '' }], { scope: html })
+        .filter((element) => element.dataset.oloComponent && element.tagName.toLowerCase() !== 'template')
+        .forEach(({ dataset }) => {
+          this.#loadAssets(/** @type {string} */ (dataset.oloComponent), dataset.oloView || DEFAULT_VIEW, {
+            localFirst: dataset.oloPlaceholder !== PLACEHOLDER_STATIC,
+          });
+        });
 
       return this.#elements?.get?.({ name }, { scope: html }) ?? undefined;
     } catch (error) {

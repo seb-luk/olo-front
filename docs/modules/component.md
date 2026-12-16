@@ -174,5 +174,8 @@ await builder.build(document.body);
 ```
 
 ### Exponential Backoff & Retry
-Network requests in `ComponentBuilder` include built-in exponential backoff retries, ensuring resilient hydration in slow or flaky network conditions.
+Network requests in `ComponentBuilder` include built-in exponential backoff retries, ensuring resilient hydration in slow or flaky network conditions. A component's class and template file are each loaded once: every other place that needs the component shares that load and its result, even if it finally failed.
+
+### Template Files
+A component's template file (`<component>/<component>.component.html`) is requested only when a view is needed that isn't available locally: for a static placeholder, a component built from a template, or `setView()`. Components already rendered in a page or route fragment are hydrated in place and don't request it, so the styles they need must be part of the page.
 

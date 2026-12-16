@@ -170,6 +170,85 @@ describe('ComponentBuilder', () => {
     expect(content.dataset.oloName).toBe('test-page');
   });
 
+  it('should load templates for static placeholders in content, but not for hydrated components', async () => {
+    const deps = getDependencies({ hydrated: Component, placed: Component });
+    const builder = new ComponentBuilder([], { scope: document.documentElement }, deps);
+
+    global.fetch = vi.fn(async (url) => ({
+      ok: true,
+      text: async () =>
+        String(url).includes('placed.component.html')
+          ? '<template data-olo-component="placed"><p>Placed</p></template>'
+          : `<article data-olo-name="test-page">
+              <div data-olo-component="hydrated">Already rendered</div>
+              <div data-olo-component="placed" data-olo-placeholder="STATIC"></div>
+            </article>`,
+    }));
+
+    await builder.loadContent('test-page');
+    const view = await builder.getView('placed');
+
+    expect(view.content.textContent).toBe('Placed');
+    expect(global.fetch.mock.calls.map(([url]) => url)).toEqual([
+      'pages/test-page.fragment.html',
+      'components/placed/placed.component.html',
+    ]);
+
+    // A hydrated component still gets its template once it is really needed
+    await builder.getView('hydrated');
+    expect(global.fetch).toHaveBeenLastCalledWith('components/hydrated/hydrated.component.html', expect.any(Object));
+  });
+
+  it('should load a class only once when it is needed in parallel', async () => {
+    const builder = new ComponentBuilder([], { scope: document.documentElement }, getDependencies());
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const originalSetTimeout = global.setTimeout;
+    const retryTimer = vi.fn((cb) => originalSetTimeout(cb, 1));
+    global.setTimeout = retryTimer;
+
+    await Promise.all([
+      builder.getView('missing-comp', 'default', { localFirst: true }),
+      builder.getView('missing-comp', 'default', { localFirst: true }),
+    ]);
+    await builder.getView('missing-comp', 'default', { localFirst: true });
+    global.setTimeout = originalSetTimeout;
+
+    // One set of three retries, reported once
+    expect(retryTimer.mock.calls.filter(([, ms]) => [1000, 2000, 4000].includes(ms))).toHaveLength(3);
+    expect(consoleError).toHaveBeenCalledTimes(1);
+    consoleError.mockRestore();
+  });
+
+  it('should load a template file once with retries, shared by every place that needs it', async () => {
+    const template = document.createElement('template');
+    template.dataset.oloComponent = 'once-comp';
+    template.innerHTML = '<p>Local default</p>';
+    document.body.appendChild(template);
+
+    const builder = new ComponentBuilder(
+      [],
+      { scope: document.documentElement },
+      getDependencies({ 'once-comp': Component }),
+    );
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 404 });
+    const originalSetTimeout = global.setTimeout;
+    global.setTimeout = (cb, _ms) => originalSetTimeout(cb, 1);
+
+    const views = await Promise.all([builder.getView('once-comp', 'compact'), builder.getView('once-comp', 'compact')]);
+    expect(views).toEqual([undefined, undefined]);
+    expect(await builder.getView('once-comp', 'wide')).toBeUndefined();
+    global.setTimeout = originalSetTimeout;
+
+    // One attempt and three retries in total, not per caller or view
+    expect(global.fetch).toHaveBeenCalledTimes(4);
+    expect(consoleError).toHaveBeenCalledTimes(1);
+
+    // The failed request doesn't discard the local template
+    expect((await builder.getView('once-comp')).content.textContent).toBe('Local default');
+    consoleError.mockRestore();
+  });
+
   it('should handle fetch errors gracefully in loadContent', async () => {
     const builder = new ComponentBuilder([], { scope: document.documentElement }, getDependencies());
     global.fetch = vi.fn().mockRejectedValue(new Error('Network error'));
