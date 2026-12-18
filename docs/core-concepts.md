@@ -40,6 +40,7 @@ flowchart TD
 ```
 
 ### Pipes (Before State Changes)
+
 Pipes run **synchronously before** the state value is committed. A pipe receives the incoming data and must return the transformed or sanitized data:
 
 ```javascript
@@ -53,6 +54,7 @@ state.addPipe('properties', (props) => {
 ```
 
 ### Effects (After State Changes)
+
 Effects run **after** the state value has been successfully committed. An effect is the place to trigger DOM updates, log analytics, or dispatch events:
 
 ```javascript
@@ -65,6 +67,7 @@ state.addEffect('properties', (props, options, deps) => {
 ```
 
 ### Automatic Light DOM Synchronization with `ContentViewEffect`
+
 While you can attach custom effects, `State` comes pre-configured with `ContentViewEffect` for the `content` property. Whenever you call:
 
 ```javascript
@@ -91,6 +94,7 @@ This clear boundary allows you to unit-test state logic and state machines insid
 A frequent source of memory leaks in Single Page Applications (SPAs) and dynamic components is dangling event listeners and lingering intervals.
 
 `olo-front` solves this through the `Events` module:
+
 - Event listeners registered via `Events.add(...)` are bound to an internal `AbortController`.
 - When a component is removed or destroyed, calling `this.events.stopAll()` instantly aborts the signal and detaches every listener simultaneously.
 
@@ -113,6 +117,7 @@ constructor(options = {}, dependencies = {})
 ```
 
 ### Auto-Wired Defaults via `Module.dependencies`
+
 When importing from `olo-front`, the package entry point automatically configures standard companion classes on `Module.dependencies` (`Elements`, `State`, `Events`, `Router`, `Meta`, etc.). You don't need to pass dependencies manually during normal development:
 
 ```javascript
@@ -121,6 +126,7 @@ const component = new Component(state, { rootElement });
 ```
 
 ### Mocking in Unit Tests
+
 Because dependencies are injected, you can painlessly override any dependency per-instance or globally:
 
 ```javascript
@@ -151,4 +157,3 @@ Module.dependencies = { Elements: mockElements };
 
 - Delve into [State & Reactivity](./modules/state-and-reactivity.md) to learn about hierarchical trees and bidirectional traversal.
 - Learn how [Component & ComponentBuilder](./modules/component.md) manage lifecycles and dynamic templates.
-

@@ -3,6 +3,7 @@
 Managing event listeners in modern JavaScript Single Page Applications (SPAs) or dynamically mounted components is fraught with memory leak risks. Forgotten listeners hold references to dead DOM nodes, preventing garbage collection.
 
 `olo-front` solves this with the `Events` module and `OloEvent`:
+
 - Automatic attachment to an internal `AbortController`
 - Scoped target querying via selectors (`{ name: 'button' }`)
 - One-call instant teardown with `stopAll()`
@@ -23,6 +24,7 @@ const events = new Events({
 ```
 
 ### Adding Listeners: `listen()`
+
 You can attach listeners by passing raw DOM elements, `window`, or `olo` selector objects:
 
 ```javascript
@@ -70,6 +72,7 @@ events.dispatch('ITEM_ADDED', 'sku-12345', { quantity: 2 });
 ```
 
 ### Listening for `OloEvent`
+
 Because `OloEvent` bubbles, parent components or document listeners can catch it:
 
 ```javascript
@@ -112,4 +115,3 @@ function setupModal(modalEl) {
   }
 }
 ```
-

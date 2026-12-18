@@ -1,6 +1,7 @@
 # State & Reactivity
 
 The reactive foundation of `olo-front` consists of three core classes:
+
 - **`Module`**: The base reactivity primitive providing property registration, pipes, and effects.
 - **`State`**: The component-level state node managing `content`, `properties`, `mode`, and DOM effects.
 - **`Children`**: Manages collections of sub-states and tree reconciliation.
@@ -38,6 +39,7 @@ console.log(counter.count); // 0
 ```
 
 ### Pipes vs. Effects
+
 - **Pipes** (`this.addPipe(property, (data, options, deps) => transformedData)`):
   Pure transformations. Use them to sanitize input, parse strings to numbers, normalize emails, or calculate derived values.
 - **Effects** (`this.addEffect(property, (data, options, deps) => { ... })`):
@@ -54,6 +56,7 @@ this.addEffect('count', (val) => announce(`Count is ${val}`), { immediate: false
 ## 2. The `State` Class
 
 `State` extends `Module` and specializes it for UI components. A `State` instance manages:
+
 1. `content`: Values intended for display in the view (e.g. text for slots or named elements).
 2. `properties`: Configuration or business state (e.g. filter values, IDs, flags).
 3. `mode`: Active UI states (e.g. `['LOADING', 'DISABLED']`), coordinated with the `Mode` FSM.
@@ -99,7 +102,9 @@ userState.setProperties({ isOnline: false });
 Because `setContent` synchronizes directly with matching `data-olo-name` elements in the Light DOM, you don't need manual element querying or an imperative `render()` method!
 
 ### Automatic Dataset Extraction Pipes
+
 `olo-front` exports built-in pipes that can automatically populate state directly from an HTML element's `data-olo-*` attributes:
+
 - `ContentDatasetPipe`: Extracts `data-olo-content-*` into `state.content`.
 - `PropertiesDatasetPipe`: Extracts `data-olo-properties-*` into `state.properties`.
 
@@ -152,6 +157,7 @@ parentState.children.remove({ name: 'task-1' });
 ## API Quick Reference
 
 ### `State` Methods
+
 | Method | Description |
 | :--- | :--- |
 | `setContent(content, options)` | Sets content and triggers `ContentViewEffect` |
@@ -160,4 +166,3 @@ parentState.children.remove({ name: 'task-1' });
 | `setChildren(states, options)` | Attaches or updates child states |
 | `getState(name, { direction })` | Searches tree for a named state (`'bi'`, `'up'`, `'down'`) |
 | `detachComponent()` | Destroys the attached component instance and frees memory |
-

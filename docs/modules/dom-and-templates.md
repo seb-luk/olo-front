@@ -1,6 +1,7 @@
 # DOM & Templating (`View` & `Elements`)
 
 `olo-front` avoids the memory and computation overhead of a Virtual DOM. Instead, it offers two high-performance DOM abstractions:
+
 - **`View`**: Low-level scoped querying, boundary enforcement, and selector compilation.
 - **`Elements`**: Extends `View` with template cloning, placeholder swapping, safe property/attribute writing, and list insertion.
 
@@ -24,7 +25,9 @@ const buttons = view.search([{ name: 'action-btn' }]);
 ```
 
 ### Selector Object
+
 Selectors can match on any combination of `olo` metadata:
+
 ```javascript
 view.get({
   name: 'submitBtn',        // [data-olo-name="submitBtn"]
@@ -46,6 +49,7 @@ const elements = new Elements(document.querySelector('#app'));
 ```
 
 ### Writing Content & Attributes: `update()`
+
 `Elements.update()` safely writes text content and attributes to DOM nodes.
 
 ```javascript
@@ -81,6 +85,7 @@ elements.update(
 ```
 
 ### Compiling a View
+
 ```javascript
 const template = document.querySelector('template[data-olo-component="user-card"]');
 const clonedNode = elements.compileView(
@@ -94,10 +99,12 @@ const clonedNode = elements.compileView(
 ## 4. Placeholders & Dynamic Hydration
 
 When rendering dynamic lists or lazy components, HTML can declare placeholders using:
+
 - `data-olo-static="<name>"`: Static content placeholders (SSR pre-renders).
 - `data-olo-dynamic="<name>"`: Dynamic list slots.
 
 ### Replacing Elements & Placeholders
+
 ```javascript
 // Replaces an existing element or placeholder with the new view element
 elements.replace(
@@ -127,4 +134,3 @@ const initialContent = {
 const extracted = elements.extractContent({ component: 'article' }, initialContent);
 // extracted => { title: 'Server Rendered Title', description: 'Server text...' }
 ```
-

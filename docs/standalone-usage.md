@@ -3,12 +3,14 @@
 One of the greatest strengths of `olo-front` is its **modular micro-architecture**. You are not required to adopt the entire framework or rewrite your site as a Single Page Application (SPA).
 
 Several primitives offer tremendous value when used completely standalone in:
+
 - Plain Vanilla JavaScript scripts
 - Server-rendered frameworks (Django, Ruby on Rails, Laravel, ASP.NET)
 - Modern lightweight stacks (HTMX, Alpine.js, Astro, 11ty)
 
 > [!TIP]
 > In buildless setups, HTML templates, or server-rendered apps, you can import standalone modules directly via CDN:
+>
 > ```html
 > <script type="module">
 >   import { Events, Mode, Elements } from 'https://esm.sh/olo-front';
@@ -151,5 +153,5 @@ elements.update(
   }
 );
 ```
-Unsafe scripts (e.g. `javascript:alert(1)`) in attributes are automatically sanitized and blocked.
 
+Unsafe scripts (e.g. `javascript:alert(1)`) in attributes are automatically sanitized and blocked.

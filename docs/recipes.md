@@ -225,4 +225,3 @@ class ArticleCardComponent extends Component {
   }
 }
 ```
-

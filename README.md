@@ -7,7 +7,7 @@
 > [!NOTE]
 > This repository is a public distribution mirror of `olo-front`. Core development takes place in a private monorepo; commits here correspond to tagged releases and verified syncs.
 
-[![Zero Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](#features)
+[![Zero Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](#highlights--features)
 [![Module Format](https://img.shields.io/badge/format-ESM%20%7C%20UMD-blue.svg)](#installation--delivery)
 [![Testing](https://img.shields.io/badge/tests-Vitest%20%2B%20happy--dom-purple.svg)](#testing--development)
 
@@ -91,14 +91,17 @@ Copy and paste this snippet into an `index.html` file and serve it with any HTTP
 ## Installation & Delivery
 
 ### 1. NPM Package (Bundlers & Modern Toolchains)
+
 ```bash
 npm install olo-front
 ```
+
 ```javascript
 import { Component, State, Elements, Events } from 'olo-front';
 ```
 
 ### 2. Native Browser ESM (Buildless CDN)
+
 ```html
 <script type="module">
   import { Component, State, Elements, Events } from 'https://esm.sh/olo-front';
@@ -108,6 +111,7 @@ import { Component, State, Elements, Events } from 'olo-front';
 ```
 
 ### 3. Direct Script Tag (UMD CDN)
+
 ```html
 <script src="https://cdn.jsdelivr.net/npm/olo-front/dist/index.umd.cjs"></script>
 <!-- Or via unpkg: -->

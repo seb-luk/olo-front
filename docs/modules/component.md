@@ -95,7 +95,9 @@ Inside your component methods, you have access to:
 | `this.ready` | `Promise<Component>` | Resolves when `onReady` completes |
 
 ### Instance-Scoped IDs: `this.id(suffix)`
+
 To link `<label for="...">` and `<input id="...">` or ARIA attributes without causing clashes across multiple component instances, use `this.id(suffix)`:
+
 ```javascript
 const checkboxId = this.id('terms-toggle'); // => "user-anonymous-terms-toggle"
 ```
@@ -144,6 +146,7 @@ await userCard.setView('editing');
 ```
 
 When switching views:
+
 1. `olo-front` clones the new template via `Elements`.
 2. Re-binds child states and syncs `content` and `properties` to the new markup.
 3. Automatically tears down previous event listeners via `Events.stopAll()`.
@@ -174,8 +177,9 @@ await builder.build(document.body);
 ```
 
 ### Exponential Backoff & Retry
+
 Network requests in `ComponentBuilder` include built-in exponential backoff retries, ensuring resilient hydration in slow or flaky network conditions. A component's class and template file are each loaded once: every other place that needs the component shares that load and its result, even if it finally failed.
 
 ### Template Files
-A component's template file (`<component>/<component>.component.html`) is requested only when a view is needed that isn't available locally: for a static placeholder, a component built from a template, or `setView()`. Components already rendered in a page or route fragment are hydrated in place and don't request it, so the styles they need must be part of the page.
 
+A component's template file (`<component>/<component>.component.html`) is requested only when a view is needed that isn't available locally: for a static placeholder, a component built from a template, or `setView()`. Components already rendered in a page or route fragment are hydrated in place and don't request it, so the styles they need must be part of the page.

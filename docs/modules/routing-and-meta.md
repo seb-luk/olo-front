@@ -28,7 +28,9 @@ const router = new Router(
 ```
 
 ### Route Pattern Syntax
+
 `Router` uses the web standard `URLPattern` specification:
+
 - Named parameters: `/posts/:category/:slug`
 - Wildcards: `/docs/*`
 - Optional segments: `/items{/:id}?`
@@ -39,6 +41,7 @@ const router = new Router(
 ## 2. Navigating, Active Links & Subscriptions
 
 ### Declarative Links in HTML
+
 Any element with `data-olo-route` inside the router's scope is automatically intercepted if it points to the same origin, and `Router` automatically keeps `aria-current="page"` in sync on matching links:
 
 ```html
@@ -56,6 +59,7 @@ To mark a link as the current *section* for a group of pages, add `data-olo-rout
 Without a native or injected `URLPattern` (`dependencies.polyfills.URLPattern`), only literal paths and a trailing `*` wildcard (prefix match) are supported.
 
 ### Programmatic Navigation & Route Subscriptions
+
 You can navigate imperatively with `router.navigate()` and react to deduplicated route changes with `router.onChange()` (automatically cleaned up on `router.unLink()`):
 
 ```javascript
@@ -67,6 +71,7 @@ router.navigate('/users/99?tab=settings');
 ```
 
 ### Declarative Fragment Swapping with `RouterOutlet`
+
 `RouterOutlet` is a standalone optional component that swaps `.fragment.html` pages inside a slot while hydrating cold-loaded static HTML in place without re-fetching:
 
 ```html
@@ -96,12 +101,13 @@ createApp({
 ```
 
 ### Scroll Position after Navigation
+
 `RouterOutlet` manages the scroll position after every client-side navigation. The outlet decides between scrolling to the top and keeping the position; links decide only whether to land on an anchor.
 
 **Outlet:** set `scroll` (`data-olo-properties-scroll`) to match what the outlet holds:
 
 | Value | Use when | Behaviour |
-|---|---|---|
+| --- | --- | --- |
 | `top` (default) | the outlet holds most of the page | Scrolls instantly to the top. |
 | `none` | the outlet holds only a piece of the page | Keeps the current scroll position. |
 
@@ -152,4 +158,3 @@ console.log(router.stateProperties.pathname); // "/users/42"
 console.log(router.stateProperties.params);   // { id: "42" }
 console.log(router.stateProperties.search);   // "?tab=settings"
 ```
-

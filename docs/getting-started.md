@@ -59,6 +59,7 @@ Let's build an interactive counter with reactive state and computed properties.
 ### Step 1: Define the HTML Structure
 
 In `olo-front`, the DOM is the single source of truth for the structure. We annotate elements using `data-olo-*` attributes:
+
 - `data-olo-component="counter"`: Scopes the component boundary.
 - `data-olo-name="countDisplay"`: Identifies target elements for the component's internal DOM queries.
 
@@ -143,4 +144,3 @@ document.addEventListener('DOMContentLoaded', () => {
 - Explore [Core Concepts](./core-concepts.md) to understand Pipes, Effects, and the Light DOM philosophy.
 - Read [State & Reactivity](./modules/state-and-reactivity.md) for hierarchical state trees and traversal.
 - Learn about [UI State Machines](./modules/mode-fsm.md) to manage loading, pending, and error states cleanly with `data-olo-mode`.
-

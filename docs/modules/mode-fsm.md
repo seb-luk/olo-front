@@ -144,4 +144,3 @@ const dialogMode = new Mode(['CLOSED', 'OPENING', 'OPEN', 'CLOSING'], {
 // Open dialog
 dialogMode.setCurrent('OPEN');
 ```
-
